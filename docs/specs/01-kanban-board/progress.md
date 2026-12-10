@@ -1,0 +1,118 @@
+Do one task at a time. Tick it only after its verification passes (for a failing-test task: it fails for the expected reason). Note deviations below.
+
+## Progress control
+
+| M | Scope | Status |
+|---|---|---|
+| M0 | Project setup (Xcode project, git, targets) | Done (2026-12-10); tests pass |
+| M1 | Models, persistence and board library | Not started |
+| M2 | Lists and cards (text, links, images) | Not started |
+| M3 | Drag and drop | Not started |
+| M4 | Undo and keyboard | Not started |
+| M5 | To Do mode with collapsible Done | Not started |
+| M6 | Palettes | Not started |
+| M7 | Local image backgrounds | Not started |
+| M8 | Accessibility and polish | Not started |
+| M9 | Release script and final review | Not started |
+| M10 | Card details | Not started |
+| M11 | Board tools | Not started |
+
+Next: M1, T1.1.
+
+## M0: Project setup
+
+* [x] M0.1: `git init`, add `.gitignore` for Xcode/macOS/`.env`. Verify: `git status`
+* [x] M0.2: create macOS 26 SwiftUI app `Quadro` with Swift Testing and UI test targets, App Sandbox, no network entitlement. Verify: `xcodebuild build -scheme Quadro`
+* [x] M0.3: add `docs/MEMORY.md` with the xcode-select gotcha and the stack decision (2026-12-09). Verify: file exists
+* [x] M0.4: milestone review (tests, security) and commit. Verify: `xcodebuild test -scheme Quadro`
+
+## M1: Models, persistence and board library
+
+* [ ] T1.1 (R1–R3): failing tests in `QuadroTests/BoardStoreTests.swift`. Verify: `xcodebuild test` fails as expected
+* [ ] M1.1 (R1–R3): implement `Board`, `BoardList`, `Card`, `BoardStore`. Verify: `xcodebuild test -only-testing:QuadroTests/BoardStoreTests`
+* [ ] T1.2 (R4, R5): failing tests in `QuadroTests/PersistenceTests.swift`. Verify: fails as expected
+* [ ] M1.2 (R4, R5): implement persistence, debounced save, damaged-record handling. Verify: `-only-testing:QuadroTests/PersistenceTests`
+* [ ] M1.3 (R1–R3): `GalleryView` with empty state. Verify: manual check
+* [ ] M1.4: milestone review and commit. Verify: full test suite
+
+## M2: Lists and cards (text, links, images)
+
+* [ ] T2.1 (R6, R7, R8, R12, R13): failing tests in `QuadroTests/BoardOperationTests.swift`. Verify: fails as expected
+* [ ] M2.1 (R6, R7, R8, R12, R13): implement `BoardOperation` with inverses. Verify: `-only-testing:QuadroTests/BoardOperationTests`
+* [ ] T2.2 (R9): failing tests in `QuadroTests/LinkDetectorTests.swift`. Verify: fails as expected
+* [ ] M2.2 (R9): implement `LinkDetector` and link rendering in `CardView`. Verify: `-only-testing:QuadroTests/LinkDetectorTests`
+* [ ] T2.3 (R10, R11): failing tests in `QuadroTests/ImageStoreTests.swift`. Verify: fails as expected
+* [ ] M2.3 (R10, R11): implement `ImageStore` and image drop/paste. Verify: `-only-testing:QuadroTests/ImageStoreTests`
+* [ ] M2.4 (R6–R13): `BoardView`, `ListColumnView`, `CardView`. Verify: manual check
+* [ ] M2.5: milestone review and commit. Verify: full test suite
+
+## M3: Drag and drop
+
+* [ ] T3.1 (R14, R17, R18): failing tests in `QuadroTests/CardOrderingTests.swift`. Verify: fails as expected
+* [ ] M3.1 (R14, R17, R18): implement `CardOrdering` and `DragController`. Verify: `-only-testing:QuadroTests/CardOrderingTests`
+* [ ] T3.2 (R14–R18): failing UI tests in `QuadroUITests/DragTests.swift`. Verify: fails as expected
+* [ ] M3.2 (R14, R16): card and list drag, placeholder, auto-scroll. Verify: `-only-testing:QuadroUITests/DragTests`
+* [ ] M3.3 (R15): measure 500-card board with Instruments; decide on `NSCollectionView` (Open Question 4). Verify: Animation Hitches report
+* [ ] M3.4: milestone review and commit. Verify: full test suite
+
+## M4: Undo and keyboard
+
+* [ ] T4.1 (R30): failing tests in `QuadroTests/UndoTests.swift`. Verify: fails as expected
+* [ ] M4.1 (R30): wire `BoardOperation` inverses to `UndoManager`. Verify: `-only-testing:QuadroTests/UndoTests`
+* [ ] T4.2 (R31): failing UI tests in `QuadroUITests/KeyboardTests.swift`. Verify: fails as expected
+* [ ] M4.2 (R31): keyboard commands (⌘N, Return, Delete, ⌥ arrows). Verify: `-only-testing:QuadroUITests/KeyboardTests`
+* [ ] M4.3: milestone review and commit. Verify: full test suite
+
+## M5: To Do mode with collapsible Done
+
+* [ ] T5.1 (R19–R22): failing tests in `QuadroTests/TodoModeTests.swift`. Verify: fails as expected
+* [ ] M5.1 (R19, R22): `BoardMode`, `ListKind`, board type chosen at creation, immutable (type fixed at creation, R22). Verify: `-only-testing:QuadroTests/TodoModeTests`
+* [ ] M5.2 (R20, R21): `DoneStripView`, collapse state persisted, drop on strip. Verify: `-only-testing:QuadroTests/TodoModeTests`
+* [ ] T5.2 (R20, R21): failing UI tests in `QuadroUITests/DoneCollapseTests.swift`. Verify: fails as expected
+* [ ] M5.3 (R20, R21): animate width redistribution. Verify: `-only-testing:QuadroUITests/DoneCollapseTests`
+* [ ] M5.4: milestone review and commit. Verify: full test suite
+
+## M6: Palettes
+
+* [ ] T6.1 (R23, R24): failing tests in `QuadroTests/PaletteTests.swift`. Verify: fails as expected
+* [ ] M6.1 (R23, R24): `Palette` ported from Disegno's `CanvasBackground`, `PalettePicker`, per-board persistence. Verify: `-only-testing:QuadroTests/PaletteTests`
+* [ ] M6.2: milestone review and commit. Verify: full test suite
+
+## M7: Local image backgrounds
+
+* [ ] T7.1 (R25–R28): failing tests in `QuadroTests/BackgroundImageServiceTests.swift`. Verify: fails as expected
+* [ ] M7.1 (R26, R27): implement `BackgroundImageService` (validate, downscale, copy). Verify: `-only-testing:QuadroTests/BackgroundImageServiceTests`
+* [ ] M7.2 (R25, R28): `BackgroundImagePicker`, drop on board, legibility surfaces, removal. Verify: `-only-testing:QuadroTests/BackgroundImageServiceTests` plus manual check
+* [ ] M7.3: milestone review and commit. Verify: full test suite
+
+## M8: Accessibility and polish
+
+* [ ] M8.1 (R31): VoiceOver labels and move actions for lists and cards. Verify: `-only-testing:QuadroUITests/KeyboardTests` plus manual VoiceOver check
+* [ ] M8.2 (R15): final performance pass on a 500-card board. Verify: Instruments report
+* [ ] M8.3: milestone review and commit. Verify: full test suite
+
+## M9: Release script and final review
+
+* [ ] M9.1: `scripts/release.sh` (build, check, sign, install, `.dmg`) following Disegno's. Verify: run the script
+* [ ] M9.2: type check, lint, full tests. Verify: `xcodebuild test -scheme Quadro`
+* [ ] M9.3: final security review (sandbox entitlements, no network, link schemes, import path handling, no secrets tracked) and commit. Verify: `git status`
+
+## M10: Card details
+
+* [ ] T10.1 (R32–R37, R47, R48): failing tests in `QuadroTests/CardDetailTests.swift` with an injected clock. Verify: fails as expected
+* [ ] M10.1 (R33–R37): extend `Card`, add `Label`, `ChecklistItem`, overdue rule, cover. Verify: `-only-testing:QuadroTests/CardDetailTests`
+* [ ] M10.3 (R47, R48): card color and `CardAppearance` (gray in Done on To Do boards). Verify: `-only-testing:QuadroTests/CardDetailTests`
+* [ ] M10.2 (R32): `CardDetail/` panel and chips on `CardView`. Verify: manual check
+* [ ] M10.4: milestone review and commit. Verify: full test suite
+
+## M11: Board tools
+
+* [ ] T11.1 (R38, R45): failing tests in `QuadroTests/SearchFilterTests.swift`. Verify: fails as expected
+* [ ] M11.1 (R38, R45): implement search, filters, empty states (`SearchFilterBar`). Verify: `-only-testing:QuadroTests/SearchFilterTests`
+* [ ] T11.2 (R39, R41, R46): failing tests in `QuadroTests/ListLimitsTests.swift`. Verify: fails as expected
+* [ ] M11.2 (R39, R41, R46): WIP limit, list collapse, counts. Verify: `-only-testing:QuadroTests/ListLimitsTests`
+* [ ] T11.3 (R40, R42): failing tests in `QuadroTests/ArchiveDuplicateTests.swift`. Verify: fails as expected
+* [ ] M11.3 (R40, R42): archive view, duplicate card/list. Verify: `-only-testing:QuadroTests/ArchiveDuplicateTests`
+* [ ] T11.4 (R43, R44): failing tests in `QuadroTests/BoardExportImportTests.swift`. Verify: fails as expected
+* [ ] M11.4 (R43, R44): `BoardExporter`, `BoardImporter`, versioned JSON. Verify: `-only-testing:QuadroTests/BoardExportImportTests`
+* [ ] M11.5: milestone review and commit. Verify: full test suite
