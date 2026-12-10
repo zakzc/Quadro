@@ -16,6 +16,9 @@ struct ListColumnView: View {
     @State private var showsLimitAlert = false
     @State private var limitText = ""
     @State private var cardFrames: [UUID: CGRect] = [:]
+    /// Where the card area sits inside the column, to tell "above the cards" from "below" for drops on the header or footer.
+    @State private var cardAreaFrame = CGRect.zero
+    @State private var cardScrollOffset: CGFloat = 0
     @State private var cardScroll = ScrollPosition()
     @FocusState private var titleFocused: Bool
     @FocusState private var composerFocused: Bool
@@ -24,7 +27,7 @@ struct ListColumnView: View {
     @Environment(\.boardPalette) private var palette
     @Environment(\.boardHasImage) private var hasImage
 
-    static let width: CGFloat = 280
+    static let width: CGFloat = 300
     /// Narrowest a fixed list gets when it shares the board's width.
     static let minFlexibleWidth: CGFloat = 220
     /// Space below each card; part of the card's slot so the placeholder can match it exactly.
@@ -32,6 +35,7 @@ struct ListColumnView: View {
     /// To Do boards have three fixed lists that share the board's width.
     private var isFixed: Bool { list.board?.mode == .todo }
     private var contentSpace: String { "cards-\(list.id.uuidString)" }
+    private var columnSpace: String { "column-\(list.id.uuidString)" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -39,6 +43,8 @@ struct ListColumnView: View {
             ScrollView {
                 cardStack
             }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(columnSpace)) } action: { cardAreaFrame = $0 }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, new in cardScrollOffset = new }
             .scrollPosition($cardScroll)
             .scrollIndicators(.hidden)
             .dragAutoScroll(axis: .vertical, isActive: isCardDragActive, controller: controller, position: $cardScroll)
@@ -61,6 +67,20 @@ struct ListColumnView: View {
             interaction.composerRequestListID = nil
             isAddingCard = true
             composerFocused = true
+        }
+        .coordinateSpace(.named(columnSpace))
+        .overlay {
+            // While a card is dragged, one invisible target covers the whole list, so the card goes
+            // to this list wherever the pointer is over it (a scroll view alone only covers its content).
+            if isCardDragActive {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onDrop(of: [.cardDrag], delegate: CardDropDelegate(
+                        listID: list.id,
+                        controller: controller,
+                        insertionIndex: { columnInsertionIndex(at: $0) },
+                        apply: { operation in perform(operation) }))
+            }
         }
         .accessibilityElement(children: .contain)
         .alert("Work-in-progress limit", isPresented: $showsLimitAlert) {
@@ -369,11 +389,7 @@ extension ListColumnView {
         }
         .animation(.snappy(duration: 0.18), value: controller.cardTarget)
         .coordinateSpace(.named(contentSpace))
-        .onDrop(of: [.cardDrag], delegate: CardDropDelegate(
-            listID: list.id,
-            controller: controller,
-            insertionIndex: { insertionIndex(at: $0) },
-            apply: { operation in perform(operation) }))
+
     }
 
     /// A card with its drag source. While a search or filter is active the visible cards are not the
@@ -408,6 +424,14 @@ extension ListColumnView {
             of: frames, axis: .vertical,
             placeholderIndex: placeholderIndex, placeholderSize: controller.draggedSize.height)
         return CardOrdering.insertionIndex(pointer: point.y, midpoints: midpoints)
+    }
+
+    /// Where a card dropped at `point` (in the column) goes: the top above the card area, the end below
+    /// it, and inside it the place under the pointer, allowing for how far the cards are scrolled.
+    private func columnInsertionIndex(at point: CGPoint) -> Int {
+        if point.y < cardAreaFrame.minY { return 0 }
+        if point.y > cardAreaFrame.maxY { return cardsExcludingDragged.count }
+        return insertionIndex(at: CGPoint(x: point.x, y: point.y - cardAreaFrame.minY + cardScrollOffset))
     }
 
     private func perform(_ operation: BoardOperation) {

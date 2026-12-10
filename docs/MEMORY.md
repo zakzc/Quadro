@@ -32,3 +32,4 @@
 - (2026-12-10) A SwiftUI card with `accessibilityElement(.combine)` hides its chips from XCUI; chip info is in the card's accessibility value instead.
 - (2026-12-10) Board export is a folder (`Name.quadro/board.json` + `Images/`); the importer follows only plain image file names and re-adds images through `ImageStore`. While a search or filter is active, card dragging is off (visible indexes would not match real ones).
 - (2026-12-10) "Due this week" means from now to seven days ahead, not the calendar week.
+- (2026-12-10) A SwiftUI `onDrop` on an ancestor of a `ScrollView` does not receive drops over the scroll view. Lists therefore lay an invisible drop target over the whole column while a card is dragged, and convert the pointer to card-area coordinates (minus scroll offset).

@@ -45,4 +45,15 @@ final class DragTests: XCTestCase {
         }
         wait(for: [expectation(for: reordered, evaluatedWith: nil)], timeout: 5)
     }
+
+    // A card dropped anywhere over a list, even its footer, goes into that list.
+    func testDroppingACardOnAListFooterMovesItThere() {
+        XCTAssertTrue(list("Todo").waitForExistence(timeout: 5))
+        // The header's menu button lies outside the card area but inside the list.
+        let footer = app.buttons.matching(NSPredicate(format: "label == %@", "Add a card")).element(boundBy: 1)
+        app.staticTexts["Card A"].click(forDuration: 0.3, thenDragTo: footer)
+        let moved = expectation(for: NSPredicate(format: "label == %@", "List Doing, 1 cards"), evaluatedWith: list("Doing"))
+        wait(for: [moved], timeout: 5)
+        XCTAssertEqual(list("Todo").label, "List Todo, 2 cards")
+    }
 }

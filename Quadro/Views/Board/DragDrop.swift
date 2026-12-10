@@ -53,6 +53,9 @@ struct CardDropDelegate: DropDelegate {
     }
 
     func performDrop(info: DropInfo) -> Bool {
+        // Place the card for the exact drop position: the last hover may have been cleared by the
+        // exit of an overlapping drop target.
+        controller.hoverCard(listID: listID, index: insertionIndex(info.location))
         guard let operation = controller.drop() else { return false }
         apply(operation)
         return true

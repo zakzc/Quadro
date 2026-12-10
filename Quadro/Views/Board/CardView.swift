@@ -59,9 +59,10 @@ struct CardView: View {
             }
             CardChips(card: card, isGray: look.isGray)
         }
-        .padding(.horizontal, 10)
-        .padding(.bottom, 10)
-        .padding(.top, image != nil && card.isCover ? 0 : 10)
+        .font(.system(size: 14))
+        .padding(.horizontal, 14)
+        .padding(.bottom, 14)
+        .padding(.top, image != nil && card.isCover ? 0 : 14)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(Color(hex: look.textHex))

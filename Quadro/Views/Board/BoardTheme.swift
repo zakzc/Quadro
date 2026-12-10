@@ -35,9 +35,10 @@ extension EnvironmentValues {
 }
 
 extension Palette {
-    /// The list surface color; slightly see-through over a picture so the picture still shows.
+    /// The list surface color; see-through over a picture so the picture still shows. Dark palettes
+    /// are 15% more transparent than light ones, because a dark surface hides a picture most.
     func listSurface(overImage: Bool) -> Color {
-        Color(hex: listHex).opacity(overImage ? 0.88 : 1)
+        Color(hex: listHex).opacity(overImage ? (isDark ? 0.75 : 0.88) : 1)
     }
 }
 
