@@ -5,7 +5,6 @@
 - Run Xcode tools with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (xcode-select points to the Command Line Tools). `scripts/release.sh` builds, signs ad hoc, installs to `/Applications` and writes `dist/Quadro.dmg` (`--no-install` skips the install).
 - Backgrounds live in `Application Support/Quadro/Backgrounds`, re-encoded (PNG stays PNG, JPEG/HEIC become JPEG) and downscaled to 3840 px.
 - Board export is a folder (`Name.quadro/board.json` + `Images/`); the importer follows only plain image file names and re-adds images through `ImageStore`.
-- "Due this week" means from now to seven days ahead, not the calendar week.
 
 ## Decisions
 - 2026-12-09: native Swift/SwiftUI/SwiftData on macOS 26 instead of Tauri; same stack as Sereia and Disegno.
@@ -15,8 +14,7 @@
 - 2026-12-10: To Do boards reject list operations in `BoardEditor` (`fixedLists`), not only in the UI.
 - 2026-12-10: archived cards and lists stay in the store; `sortedCards`/`sortedLists` hide them, and `archiveCard`/`restoreCard` keep indexes exact for undo.
 - 2026-12-10: card color is a 28% tint of the palette card surface; `CardDetailTests` checks 4.5:1 contrast for every palette and color. Card details change through one `setCardDetails` operation (full replace, exact inverse).
-- 2026-12-10: while a search or filter is active, card dragging is off (visible indexes would not match real ones).
-- 2026-12-10 (user feedback): cards are larger (14 pt text and padding, 300 pt columns); lists of dark palettes are 75% opaque over a picture (88% for light ones); a card dropped anywhere over a list goes into it.
+- 2026-12-10 (user feedback): cards are larger (14 pt text and padding, 300 pt columns). Drop-anywhere, filter-blocks-drag and list opacity are now spec R49, R50 and R25.
 
 ## Lessons learned
 - 2026-12-10: SwiftData `ModelContext.rollback()` invalidates live model objects (crash "instance was destroyed"); operations validate before mutating instead.

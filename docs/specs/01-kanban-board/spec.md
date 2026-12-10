@@ -4,7 +4,7 @@ Status: Approved
 Last updated: 2026-12-10
 Milestones: M0–M11
 
-Change log: 2026-12-10 — Implementation section updated to the code as built (M0–M11); inferences settled. 2026-12-09 (2) — Open Questions 5–6 answered: all extras kept; no completion mark (R34 simplified). Added card color (R47) and gray Done cards on To Do boards (R48). 2026-12-09 — Open Questions 1–4 answered. Unsplash API dropped in favor of local image files (R25–R28 rewritten, R29 Removed, M7 renamed). To Do mode only on new boards, modes kept separate (R22 rewritten). Added card details and board tools (R32–R48, M10–M11).
+Change log: 2026-12-10 (2) — Added R49 (drop anywhere on a list) and R50 (no card drags while a search or filter is active); R25 states the list opacity (75% dark/solarized, 88% light/sepia); R38 states that "due this week" means the next 7 days. 2026-12-10 — Implementation section updated to the code as built (M0–M11); inferences settled. 2026-12-09 (2) — Open Questions 5–6 answered: all extras kept; no completion mark (R34 simplified). Added card color (R47) and gray Done cards on To Do boards (R48). 2026-12-09 — Open Questions 1–4 answered. Unsplash API dropped in favor of local image files (R25–R28 rewritten, R29 Removed, M7 renamed). To Do mode only on new boards, modes kept separate (R22 rewritten). Added card details and board tools (R32–R48, M10–M11).
 
 ## Summary
 
@@ -46,6 +46,7 @@ Reference code (sibling projects, read-only): `Disegno/Disegno/Models/CanvasBack
 - R16: WHEN the pointer nears a horizontal or vertical edge of the board while dragging, the board SHALL auto-scroll toward that edge.
 - R17: IF a drop lands outside any list, THEN the card SHALL return to its original position with an animation.
 - R18: WHEN the user presses Esc during a drag, the app SHALL cancel it and restore the original order.
+- R49: WHEN a card is dragged over any part of a list (header, cards, empty space, footer or padding), the board SHALL treat that list as the drop target: above the card area the card goes first, below it last, and over the cards at the position under the pointer.
 
 ### To Do mode
 
@@ -58,7 +59,7 @@ Reference code (sibling projects, read-only): `Disegno/Disegno/Models/CanvasBack
 
 - R23: WHEN the user picks a palette (dark, light, sepia, solarized), the board SHALL change background, list, card and text colors, and the choice SHALL persist per board. The palette colors SHALL equal those of `CanvasBackground` in Disegno, and text contrast SHALL be at least 4.5 : 1 for card text and 3 : 1 for ink.
 - R24: WHEN the user has not chosen a palette, the board SHALL follow the Mac's appearance (dark or light).
-- R25: WHEN the user chooses "Image from file", the app SHALL open a file picker limited to PNG, JPEG and HEIC (the formats Unsplash serves, mostly JPEG), WHEN a file is chosen, the board SHALL use it as background, scaled to fill, and keep list and card legibility (list surfaces blurred or translucent). Dropping an image file on the board background SHALL do the same.
+- R25: WHEN the user chooses "Image from file", the app SHALL open a file picker limited to PNG, JPEG and HEIC (the formats Unsplash serves, mostly JPEG), WHEN a file is chosen, the board SHALL use it as background, scaled to fill, and keep list and card legibility (list surfaces translucent: 75% opaque on the dark and solarized palettes, 88% on light and sepia). Dropping an image file on the board background SHALL do the same.
 - R26: WHEN an image is chosen, the app SHALL copy it into the app container (the original is never modified or referenced afterwards), downscale it so the long edge is at most 3840 px, and show it from the copy.
 - R27: IF the chosen file is not PNG/JPEG/HEIC, is unreadable or corrupt, or exceeds 20 MB, THEN the app SHALL show an error naming the file and the reason, and keep the current background.
 - R28: WHEN the user removes the image or picks a palette, the board SHALL drop the image background and delete the stored copy.
@@ -83,7 +84,7 @@ Reference code (sibling projects, read-only): `Disegno/Disegno/Models/CanvasBack
 
 ### Board tools
 
-- R38: WHEN the user types in the search field (⌘F), the board SHALL show only cards whose title, description or checklist text match (case- and diacritic-insensitive), and SHALL show a count of matches; WHEN cleared, all cards SHALL return. WHILE a filter by label or due state (overdue, due this week) is active, the board SHALL show only matching cards.
+- R38: WHEN the user types in the search field (⌘F), the board SHALL show only cards whose title, description or checklist text match (case- and diacritic-insensitive), and SHALL show a count of matches; WHEN cleared, all cards SHALL return. WHILE a filter by label or due state (overdue, or due within the next 7 days from now) is active, the board SHALL show only matching cards.
 - R39: WHEN the user sets a work-in-progress limit on a list, the list SHALL show "n/limit"; WHILE n exceeds the limit, the list header SHALL be marked (icon and text). A limit SHALL NOT block adding or dropping cards.
 - R40: WHEN the user archives a card or list, it SHALL disappear from the board and appear in an Archive view from which it can be restored or permanently deleted (with confirmation); WHEN a list is archived, its cards go with it.
 - R41: WHEN the user collapses any list on a Kanban board, it SHALL shrink to a narrow strip like the To Do Done strip (R20), persisted per board.
@@ -92,6 +93,7 @@ Reference code (sibling projects, read-only): `Disegno/Disegno/Models/CanvasBack
 - R44: IF an imported file is not valid Quadro JSON, has an unsupported version, or references missing images, THEN the app SHALL create nothing for an invalid or unsupported file, and for missing images SHALL import the rest and report which were missing.
 - R45: WHILE a list or board has no cards, the list SHALL show an empty-state hint ("Add a card"); a search with no matches SHALL show "No matching cards".
 - R46: WHEN the user views a board, each list header SHALL show its card count, and the board toolbar SHALL show total, overdue and archived counts.
+- R50: WHILE a search or filter is active, the board SHALL NOT start card drags (the visible cards are not the whole list, so drop positions would be wrong); WHEN the filter is cleared, dragging SHALL work again.
 
 ## Implementation
 
@@ -127,6 +129,9 @@ Swift Testing for unit/integration (`QuadroTests`), XCUITest for UI (`QuadroUITe
 | R9 | unit | `QuadroTests/LinkDetectorTests.swift` | http(s) detected; `javascript:`/`file:` ignored |
 | R10, R11 | unit | `QuadroTests/ImageStoreTests.swift` | accepts PNG/JPEG/HEIC/GIF; rejects other types and > 20 MB with message |
 | R14, R17, R18 | unit | `QuadroTests/CardOrderingTests.swift` | move within/across lists, renumbering, drop outside, cancel |
+| R49 | UI | `QuadroUITests/DragTests.swift` | a card dropped on a list's "Add a card" footer (outside the card area) moves into that list |
+| R50 | manual | — | with text in the search field, cards cannot be dragged; after clearing, they can |
+| R25 (opacity) | manual | — | with a background picture, dark lists show the picture more than light ones |
 | R14–R18 | UI | `QuadroUITests/DragTests.swift` | drag card across lists; Esc cancels; auto-scroll reaches off-screen list |
 | R15 | manual | — | Instruments Animation Hitches on a 500-card board stays at 60 fps |
 | R19–R21 | unit | `QuadroTests/TodoModeTests.swift` | three fixed lists in order; collapse persists; drop on strip moves card and counts |
