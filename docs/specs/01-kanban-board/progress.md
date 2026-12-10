@@ -4,20 +4,20 @@ Do one task at a time. Tick it only after its verification passes (for a failing
 
 | M | Scope | Status |
 |---|---|---|
-| M0 | Project setup (Xcode project, git, targets) | Done (2026-12-10); tests pass |
-| M1 | Models, persistence and board library | Done (2026-12-10); tests pass; M1.3 gallery UI awaits your visual check |
-| M2 | Lists and cards (text, links, images) | Done (2026-12-10); tests pass; M2.4 board UI awaits your visual check |
-| M3 | Drag and drop | In progress (M3.3 open); tests pass; awaits your hands-on drag check |
-| M4 | Undo and keyboard | Done (2026-12-10); tests pass |
-| M5 | To Do mode with collapsible Done | Done (2026-12-10); tests pass; awaits your visual check |
-| M6 | Palettes | Done (2026-12-10); tests pass; colors await your visual check |
-| M7 | Local image backgrounds | Done (2026-12-10); tests pass; picker, drop and translucent lists await your visual check |
-| M8 | Accessibility and polish | In progress (M8.2 open); tests pass; awaits your VoiceOver and performance check |
-| M9 | Release script and final review | Done (2026-12-10); `dist/Quadro.dmg` built, not installed |
-| M10 | Card details | Done (2026-12-10); tests pass; panel, chips, colors and gray Done cards await your visual check |
-| M11 | Board tools | Done (2026-12-10); tests pass; search, limits, archive and import/export await your visual check |
+| M0 | Project setup (Xcode project, git, targets) | Done (2026-12-10); tests pass; commit `53605d5` |
+| M1 | Models, persistence and board library | Done (2026-12-10); tests pass; commit `765baa0` |
+| M2 | Lists and cards (text, links, images) | Done (2026-12-10); tests pass; commit `0abb4a8` |
+| M3 | Drag and drop | In progress (T3.2, M3.3); tests pass; commit `b8f4b27` |
+| M4 | Undo and keyboard | Done (2026-12-10); tests pass; commit `2fb5cf4` |
+| M5 | To Do mode with collapsible Done | Done (2026-12-10); tests pass; commit `02c44fa` |
+| M6 | Palettes | Done (2026-12-10); tests pass; commit `83bdad7` |
+| M7 | Local image backgrounds | Done (2026-12-10); tests pass; commit `3b9c7f0` |
+| M8 | Accessibility and polish | In progress (M8.2); tests pass; commit `23c6807` |
+| M9 | Release script and final review | Done (2026-12-10); tests pass; commit `0593f5f` |
+| M10 | Card details | Done (2026-12-10); tests pass; commit `e12514b` |
+| M11 | Board tools | Done (2026-12-10); tests pass; commit `2b28299` |
 
-Next: M8.2 and M3.3 (need Instruments on your Mac); all other milestones are built (after your feedback on M3–M7; M3.3 performance check still open).
+Next: M3, M3.3 and M8, M8.2 (Instruments run on a 500-card board, needs your Mac); T3.2 needs your hands-on check of Esc, drop outside and edge auto-scroll. Built but not yet visually checked by you: M1.3, M2.4, M5–M7, M10, M11, the app icon, and the 2026-12-10 feedback changes (drop anywhere on a list, bigger cards, more transparent dark lists over an image; commits `5634fbf`, `a03717b`).
 
 ## M0: Project setup
 
@@ -58,7 +58,7 @@ Next: M8.2 and M3.3 (need Instruments on your Mac); all other milestones are bui
 ## M4: Undo and keyboard
 
 * [x] T4.1 (R30): failing tests in `QuadroTests/UndoTests.swift`. Verify: fails as expected
-* [x] M4.1 (R30): wire `BoardOperation` inverses to `UndoManager` (in `BoardEditor.apply`, so every path is undoable). Verify: `-only-testing:QuadroTests/UndoTests`
+* [x] M4.1 (R30): wire `BoardOperation` inverses to `UndoManager` (see spec Implementation). Verify: `-only-testing:QuadroTests/UndoTests`
 * [x] T4.2 (R31): failing UI tests in `QuadroUITests/KeyboardTests.swift`. Verify: fails as expected
 * [x] M4.2 (R31): keyboard commands (⌘N, Return, Delete, ⌥ arrows). Verify: `-only-testing:QuadroUITests/KeyboardTests`
 * [x] M4.3: milestone review and commit. Verify: full test suite

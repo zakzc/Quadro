@@ -1,10 +1,10 @@
 # Spec: Quadro — Native Kanban Board for macOS
 
 Status: Approved
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 Milestones: M0–M11
 
-Change log: 2026-12-09 (2) — Open Questions 5–6 answered: all extras kept; no completion mark (R34 simplified). Added card color (R47) and gray Done cards on To Do boards (R48). 2026-12-09 — Open Questions 1–4 answered. Unsplash API dropped in favor of local image files (R25–R28 rewritten, R29 Removed, M7 renamed). To Do mode only on new boards, modes kept separate (R22 rewritten). Added card details and board tools (R32–R48, M10–M11).
+Change log: 2026-12-10 — Implementation section updated to the code as built (M0–M11); inferences settled. 2026-12-09 (2) — Open Questions 5–6 answered: all extras kept; no completion mark (R34 simplified). Added card color (R47) and gray Done cards on To Do boards (R48). 2026-12-09 — Open Questions 1–4 answered. Unsplash API dropped in favor of local image files (R25–R28 rewritten, R29 Removed, M7 renamed). To Do mode only on new boards, modes kept separate (R22 rewritten). Added card details and board tools (R32–R48, M10–M11).
 
 ## Summary
 
@@ -95,14 +95,25 @@ Reference code (sibling projects, read-only): `Disegno/Disegno/Models/CanvasBack
 
 ## Implementation
 
-All new unless noted. Folder layout follows Disegno (Models, Services, Views); the Xcode project lists whole folders.
+Folder layout follows Disegno (Models, Services, Views); the Xcode project lists whole folders. As built (M0–M11):
 
-- `Quadro/Models`: `Board`, `BoardList`, `Card` (SwiftData `@Model`; ordering by an explicit `position` Int, renumbered on drop), `BoardMode` (`.freeLists`, `.todo`; immutable after creation), `ListKind` (`.custom`, `.todo`, `.doing`, `.done`), `BoardBackground` (`.system`, `.palette(Palette)`, `.image(fileName)`), `Label`, `ChecklistItem`, `Card` extra fields (`details`, `dueDate`, `coverImage`, `colorName`, `isArchived`), `CardAppearance` (pure function: card + list kind → displayed colors, gray when in Done), `BoardList.wipLimit`/`isCollapsed`/`isArchived`, `BoardFile` (export schema with `version`), `Palette` (ported from `CanvasBackground`, with `backgroundHex`, `inkHex`, `isDark`, `contrastRatio`), `BoardOperation` (add/remove/move/edit with exact inverse, as `ModelOperation` in Disegno, feeding `UndoManager`), `CardOrdering` (pure functions: insert, move, renumber).
-- `Quadro/Services`: `BoardStore` (library CRUD, Recently Deleted), `ImageStore` (validates type and size, writes to the app container, thumbnails), `BackgroundImageService` (validate, downscale via ImageIO, copy to container; shares validation with `ImageStore`), `BoardExporter`/`BoardImporter` (versioned JSON), `AppSettings` (validated `UserDefaults`, pattern from Disegno), `LinkDetector` (`NSDataDetector`, http/https only).
-- `Quadro/Views`: `RootView` (gallery or board), `Gallery/`, `Board/` (`BoardView`, `ListColumnView`, `CardView`, `DoneStripView`), `Customize/` (`PalettePicker`, `BackgroundImagePicker`), `CardDetail/` (description, labels, due date, checklist, cover), `ArchiveView`, `SearchFilterBar`, `SettingsView`.
-- Drag and drop: SwiftUI `draggable` / `dropDestination` with a custom `Transferable` carrying only the card or list ID, plus an `@Observable` `DragController` holding the placeholder index. If SwiftUI cannot hit 60 fps at 500 cards, the list body may move to an `NSCollectionView` wrapper (decide in M3 by measurement; Open Question 4).
-- Data flow: views read `@Query` and `@Observable` view models; all mutations go through `BoardOperation` so UI, keyboard and undo share one path. Business logic stays out of views.
-- Entitlements: App Sandbox, user-selected read/write (image pick, export/import). No network entitlement.
+- `Quadro/Models`:
+  - SwiftData `@Model`s: `Board`, `BoardList`, `Card`, `BoardLabel` (labels per board, many-to-many with cards), `ChecklistItem`. Ordering is an explicit `position` Int, renumbered by `BoardEditor` on each change, not per hover.
+  - `Board` keeps the palette (`paletteRaw`, read through `palette`) and the background picture (`backgroundImageFileName`) as plain fields, with no `BoardBackground` enum. `BoardList` has `wipLimit`, `isCollapsed` and `isArchived`; `Card` has `notes`, `dueDate`, `isCover`, `colorName` and `isArchived`.
+  - Pure types: `BoardMode` (`.freeLists`, `.todo`; fixed at creation) and `ListKind`; `Palette` (ported from `CanvasBackground`, plus list, card and card-text colors); `TagColor` (8 label/card colors, each with a symbol); `CardDetails`/`ChecklistEntry` (unit of change for the detail panel, with `sanitized(keeping:)`); `DueState`; `CardAppearance` (28% tint of the card surface; gray in Done on To Do boards); `CardFilter`/`DueFilter`/`BoardStats`; `CardOrdering`; `CardMovement` (keyboard moves).
+  - `BoardOperation` (add/remove/rename/move list, add/remove/edit/move card, `setCardDetails`, label add/remove/edit, archive/restore card and list, `setWipLimit`, `setPalette`), each applied with an exact inverse. `ListSnapshot`/`CardSnapshot`/`LabelSnapshot` carry everything needed to restore.
+- `Quadro/Services`:
+  - `BoardStore` (library CRUD, Recently Deleted, duplicate, Done collapse, background image, importer helpers).
+  - `BoardEditor` (applies operations, validates before mutating, saves, registers each inverse with the window's `UndoManager` so undo and redo share one path (M4.1), rejects list operations on To Do boards, `duplicateCard`/`duplicateList`/`setCollapsed`).
+  - `AppLibrary`, `QuadroSchema`, `UITestSeed`.
+  - `ImageStore` and `BackgroundImageService` (share `ImageStore.validate`), `LinkDetector`.
+  - `DragController`, `BoardInteraction` (selection, filter, detail panel and composer requests).
+  - `BoardTransfer.swift` (`BoardFile` version 1, `BoardExporter`, `BoardImporter`; export is a folder with `board.json` and `Images/`).
+  - There is no `AppSettings`: nothing in the requirements needs app-wide settings.
+- `Quadro/Views`: `RootView`; `Gallery/` (new-board menu for the type, import); `Board/` (`BoardView`, `ListColumnView`, `CardView`, `DoneStripView` (also the strip of any collapsed Kanban list), `DragDrop`, `BoardTheme` with `PalettePicker` that also holds the background-picture items); `CardDetail/` (`CardDetailView`, `CardChips`); `ArchiveView`. Search and filter live in the `BoardView` header (no separate `SearchFilterBar`); there is no `SettingsView`.
+- Drag and drop: `onDrag` plus `onDrop(delegate:)` with an `@Observable` `DragController`, not `draggable`/`dropDestination`, because the placeholder needs the live pointer position. While a card is dragged, an invisible drop target covers each whole list column, since a `ScrollView` hides drops from ancestors. The dragged item stays in the layout collapsed to size 0 so its drag source survives. If SwiftUI cannot hit 60 fps at 500 cards, the list body may move to an `NSCollectionView` wrapper (Open Question 4; not yet measured).
+- Data flow: views read SwiftData models and `@Observable` state; all board mutations go through `BoardEditor.apply(BoardOperation)` so UI, keyboard, VoiceOver actions and undo share one path.
+- Entitlements: App Sandbox, user-selected read/write (image pick, export/import). No network entitlement; `scripts/release.sh` checks this.
 
 ## Tests
 
@@ -128,6 +139,8 @@ Swift Testing for unit/integration (`QuadroTests`), XCUITest for UI (`QuadroUITe
 | R39, R41, R46 | unit | `QuadroTests/ListLimitsTests.swift` | WIP marker without blocking; collapse persists; counts |
 | R40, R42 | unit | `QuadroTests/ArchiveDuplicateTests.swift` | archive/restore/delete (list carries cards); duplicate copies all fields |
 | R43, R44 | unit | `QuadroTests/BoardExportImportTests.swift` | round-trip equality; invalid, wrong-version and missing-image cases |
+| R31 | unit | `QuadroTests/CardMovementTests.swift` | ⌥-arrow moves: edges, across lists, clamped index |
+| R32, R35 | UI | `QuadroUITests/CardDetailUITests.swift` | double-click opens the panel; a checklist item shows on the card |
 | R30, R31 | unit + UI | `QuadroTests/UndoTests.swift`, `QuadroUITests/KeyboardTests.swift` | undo/redo for each change kind; shortcuts; accessibility labels and actions present |
 
 ## Constraints for implementation
@@ -143,17 +156,17 @@ Swift Testing for unit/integration (`QuadroTests`), XCUITest for UI (`QuadroUITe
 | ID | Category | Inference (based on) | If wrong, affects | Blast radius |
 |---|---|---|---|---|
 | I1 | Dependency | Native Swift chosen over Tauri (sibling apps, "fluidity") | whole project, M0–M9 | High |
-| I2 | Security | App has no network access at all (Unsplash dropped) | entitlements, R25–R28 | High |
-| I3 | DB | Board data in SwiftData, as in Sereia/Disegno | models, R4, M1 | High |
+| I2 | Security | App has no network access at all (Unsplash dropped) | entitlements, R25–R28 | High; Confirmed |
+| I3 | DB | Board data in SwiftData, as in Sereia/Disegno | models, R4, M1 | High; Confirmed |
 | I4 | UX | "Sections" = lists (columns) as in Trello | R6–R7, M2 | Medium |
-| I5 | UX | Todo/Doing/Done is a board type with three fixed lists | R19–R22, M5 | Medium |
+| I5 | UX | Todo/Doing/Done is a board type with three fixed lists | R19–R22, M5 | Medium; Confirmed |
 | I6 | Performance | SwiftUI drag is fast enough for 500 cards | R15, M3 | Medium |
-| I7 | UX | Palette hex values copied from Disegno's `CanvasBackground` are what "Sereia and Disegno" means (both files agree on the four palettes) | R23, M6 | Low |
-| I9 | UX | Local image formats PNG/JPEG/HEIC, ≤ 20 MB, downscaled to 3840 px (Unsplash serves JPEG; limit copied from card images) | R25–R27, M7 | Low |
-| I11 | UX | "Colorful cards" means a per-card background color plus label chips and cover, as in Trello (card color is not a stated feature) | R47, R48, M10 | Medium |
-| I12 | UX | On Kanban boards past-due is always overdue because no Done list exists (user: "I will drag it into Done") | R34, M10 | Low |
-| I10 | UX | Extra kanban elements chosen by me: description, labels, due date, checklist, cover, search/filter, WIP limit, archive, list collapse, duplicate, JSON export/import | R32–R48, M10–M11 | Medium |
-| I8 | Config | macOS 26 minimum, as Sereia/Disegno | project settings, M0 | Low |
+| I7 | UX | Palette hex values copied from Disegno's `CanvasBackground` are what "Sereia and Disegno" means (both files agree on the four palettes) | R23, M6 | Low; Confirmed |
+| I9 | UX | Local image formats PNG/JPEG/HEIC, ≤ 20 MB, downscaled to 3840 px (Unsplash serves JPEG; limit copied from card images) | R25–R27, M7 | Low; Confirmed |
+| I11 | UX | "Colorful cards" means a per-card background color plus label chips and cover, as in Trello (card color is not a stated feature) | R47, R48, M10 | Medium; Confirmed |
+| I12 | UX | On Kanban boards past-due is always overdue because no Done list exists (user: "I will drag it into Done") | R34, M10 | Low; Confirmed |
+| I10 | UX | Extra kanban elements chosen by me: description, labels, due date, checklist, cover, search/filter, WIP limit, archive, list collapse, duplicate, JSON export/import | R32–R48, M10–M11 | Medium; Confirmed |
+| I8 | Config | macOS 26 minimum, as Sereia/Disegno | project settings, M0 | Low; Confirmed |
 
 ## Pitfalls
 
