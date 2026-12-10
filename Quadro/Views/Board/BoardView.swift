@@ -44,6 +44,14 @@ struct BoardView: View {
         .foregroundStyle(Color(hex: palette.cardTextHex))
         .background { backgroundView }
         .environment(\.boardHasImage, backgroundImage != nil)
+        .sheet(isPresented: Binding(get: { detailCard != nil }, set: { if !$0 { interaction.detailCardID = nil } })) {
+            if let detailCard {
+                CardDetailView(card: detailCard, board: board, editor: editor, report: report) {
+                    interaction.detailCardID = nil
+                }
+                .environment(\.boardPalette, palette)
+            }
+        }
         .task(id: board.backgroundImageFileName) { await loadBackground() }
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first else { return false }
@@ -67,6 +75,11 @@ struct BoardView: View {
         } message: {
             Text(errorMessage ?? "")
         }
+    }
+
+    private var detailCard: Card? {
+        guard let id = interaction.detailCardID else { return nil }
+        return board.lists.lazy.flatMap(\.cards).first { $0.id == id }
     }
 
     private var palette: Palette { Palette.resolved(board.palette, systemIsDark: systemScheme == .dark) }

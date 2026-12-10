@@ -82,14 +82,36 @@ final class BoardStore {
         copy.isDoneCollapsed = board.isDoneCollapsed
         copy.paletteRaw = board.paletteRaw
         context.insert(copy)
-        for list in board.sortedLists {
+        var labelCopies: [UUID: BoardLabel] = [:]
+        for label in board.labels {
+            let labelCopy = BoardLabel(name: label.name, colorName: label.colorName)
+            labelCopy.board = copy
+            context.insert(labelCopy)
+            labelCopies[label.id] = labelCopy
+        }
+        for list in board.lists.sorted(by: { $0.position < $1.position }) {
             let listCopy = BoardList(title: list.title, position: list.position, kind: list.kind)
+            listCopy.wipLimit = list.wipLimit
+            listCopy.isCollapsed = list.isCollapsed
+            listCopy.isArchived = list.isArchived
             listCopy.board = copy
             context.insert(listCopy)
-            for card in list.sortedCards {
+            for card in list.allCardsSorted {
                 let cardCopy = Card(text: card.text, position: card.position, now: card.createdAt)
+                cardCopy.imageFileName = card.imageFileName
+                cardCopy.notes = card.notes
+                cardCopy.dueDate = card.dueDate
+                cardCopy.isCover = card.isCover
+                cardCopy.colorName = card.colorName
+                cardCopy.isArchived = card.isArchived
                 cardCopy.list = listCopy
                 context.insert(cardCopy)
+                cardCopy.labels = card.labels.compactMap { labelCopies[$0.id] }
+                for item in card.sortedChecklist {
+                    let itemCopy = ChecklistItem(text: item.text, isDone: item.isDone, position: item.position)
+                    context.insert(itemCopy)
+                    itemCopy.card = cardCopy
+                }
             }
         }
         try save(operation: "duplicate the board \"\(board.name)\"")

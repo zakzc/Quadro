@@ -47,7 +47,7 @@ struct ListColumnView: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .background(palette.listSurface(overImage: hasImage), in: RoundedRectangle(cornerRadius: 12))
         .confirmationDialog(
-            "Delete \"\(list.title)\" and its \(list.cards.count) cards?",
+            "Delete \"\(list.title)\" and its \(list.cardCount) cards?",
             isPresented: $confirmsDelete, titleVisibility: .visible
         ) {
             Button("Delete list", role: .destructive, action: deleteList)
@@ -61,7 +61,7 @@ struct ListColumnView: View {
             composerFocused = true
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("List \(list.title), \(list.cards.count) cards")
+        .accessibilityLabel("List \(list.title), \(list.cardCount) cards")
         .accessibilityActions { listActions }
     }
 
@@ -159,7 +159,7 @@ struct ListColumnView: View {
     }
 
     private func requestDelete() {
-        if list.cards.isEmpty {
+        if list.cardCount == 0 {
             deleteList()
         } else {
             confirmsDelete = true

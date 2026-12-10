@@ -21,7 +21,7 @@ struct DoneStripView: View {
                 .buttonStyle(.borderless)
                 .help("Expand Done")
                 .accessibilityLabel("Expand Done")
-            Text("\(list.cards.count)")
+            Text("\(list.cardCount)")
                 .font(.headline.monospacedDigit())
                 .padding(.horizontal, 8).padding(.vertical, 2)
                 .background(.quaternary, in: Capsule())
@@ -44,8 +44,8 @@ struct DoneStripView: View {
         .contentShape(RoundedRectangle(cornerRadius: 12))
         .onDrop(of: [.cardDrag], delegate: CardDropDelegate(
             listID: list.id, controller: controller,
-            insertionIndex: { _ in list.cards.count }, apply: apply))
+            insertionIndex: { _ in list.cardCount }, apply: apply))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("List \(list.title), \(list.cards.count) cards, collapsed")
+        .accessibilityLabel("List \(list.title), \(list.cardCount) cards, collapsed")
     }
 }

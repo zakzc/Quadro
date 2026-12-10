@@ -57,7 +57,7 @@ struct BoardEditor {
     @discardableResult
     func addList(title: String, kind: ListKind = .custom) throws -> BoardList {
         let snapshot = ListSnapshot(id: UUID(), title: title, kind: kind, cards: [])
-        try apply(.addList(snapshot, at: board.lists.count))
+        try apply(.addList(snapshot, at: board.sortedLists.count))
         return try list(snapshot.id)
     }
 
@@ -65,7 +65,7 @@ struct BoardEditor {
     @discardableResult
     func addCard(text: String, imageFileName: String? = nil, to list: BoardList) throws -> Card {
         let snapshot = CardSnapshot(id: UUID(), text: text, imageFileName: imageFileName, createdAt: clock())
-        try apply(.addCard(snapshot, listID: list.id, at: list.cards.count))
+        try apply(.addCard(snapshot, listID: list.id, at: list.cardCount))
         return try card(snapshot.id)
     }
 
@@ -90,6 +90,24 @@ struct BoardEditor {
             return try moveCard(id, toListID: listID, at: index)
         case .moveList(let id, let index):
             return try moveList(id, to: index)
+        case .setCardDetails(let id, let details):
+            return try setCardDetails(id, details)
+        case .addLabel(let snapshot):
+            return try addLabel(snapshot)
+        case .removeLabel(let id):
+            return try removeLabel(id)
+        case .editLabel(let id, let name, let colorName):
+            return try editLabel(id, name: name, colorName: colorName)
+        case .archiveCard(let id):
+            return try archiveCard(id)
+        case .restoreCard(let id, let index):
+            return try restoreCard(id, at: index)
+        case .archiveList(let id):
+            return try archiveList(id)
+        case .restoreList(let id, let index):
+            return try restoreList(id, at: index)
+        case .setWipLimit(let id, let limit):
+            return try setWipLimit(id, limit)
         case .setPalette(let palette):
             let previous = board.palette
             board.palette = palette
@@ -100,6 +118,7 @@ struct BoardEditor {
     private func addList(_ snapshot: ListSnapshot, at index: Int) throws -> BoardOperation {
         guard let title = Self.cleaned(snapshot.title) else { throw BoardEditorError.emptyTitle }
         let list = BoardList(id: snapshot.id, title: title, position: index, kind: snapshot.kind)
+        list.wipLimit = snapshot.wipLimit
         context.insert(list)
         let others = board.sortedLists
         list.board = board
@@ -111,6 +130,7 @@ struct BoardEditor {
             card.imageFileName = saved.imageFileName
             context.insert(card)
             card.list = list
+            write(saved.details, to: card)
         }
         return .removeList(id: snapshot.id)
     }
@@ -141,6 +161,7 @@ struct BoardEditor {
         let card = Card(id: snapshot.id, text: text, position: index, now: snapshot.createdAt)
         card.imageFileName = snapshot.imageFileName
         context.insert(card)
+        write(snapshot.details, to: card)
         let others = target.sortedCards
         card.list = target
         var ordered = others
@@ -206,7 +227,126 @@ struct BoardEditor {
         return .moveList(id: id, to: oldIndex)
     }
 
+    // MARK: - Card details, labels, archive
+
+    private func setCardDetails(_ id: UUID, _ details: CardDetails) throws -> BoardOperation {
+        let target = try card(id)
+        let previous = Self.details(of: target)
+        write(details.sanitized(keeping: previous), to: target)
+        return .setCardDetails(id: id, previous)
+    }
+
+    /// Copies `details` onto `card`: updates checklist lines by id, adds new ones, drops the rest.
+    /// Label ids this board does not have are ignored.
+    private func write(_ details: CardDetails, to card: Card) {
+        card.notes = details.notes
+        card.dueDate = details.dueDate
+        card.isCover = details.isCover
+        card.colorName = details.colorName
+        card.labels = details.labelIDs.compactMap { id in board.labels.first { $0.id == id } }
+        var existing = Dictionary(uniqueKeysWithValues: card.checklistItems.map { ($0.id, $0) })
+        for (index, entry) in details.checklist.enumerated() {
+            if let item = existing.removeValue(forKey: entry.id) {
+                item.text = entry.text
+                item.isDone = entry.isDone
+                item.position = index
+            } else {
+                let item = ChecklistItem(id: entry.id, text: entry.text, isDone: entry.isDone, position: index)
+                context.insert(item)
+                item.card = card
+            }
+        }
+        for leftover in existing.values { context.delete(leftover) }
+    }
+
+    static func details(of card: Card) -> CardDetails {
+        CardDetails(
+            notes: card.notes, dueDate: card.dueDate, isCover: card.isCover, colorName: card.colorName,
+            labelIDs: card.labels.map(\.id).sorted { $0.uuidString < $1.uuidString },
+            checklist: card.sortedChecklist.map { ChecklistEntry(id: $0.id, text: $0.text, isDone: $0.isDone) })
+    }
+
+    private func addLabel(_ snapshot: LabelSnapshot) throws -> BoardOperation {
+        guard TagColor(rawValue: snapshot.colorName) != nil else { throw BoardEditorError.invalidColor(snapshot.colorName) }
+        let label = BoardLabel(id: snapshot.id, name: snapshot.name.trimmingCharacters(in: .whitespacesAndNewlines), colorName: snapshot.colorName)
+        context.insert(label)
+        label.board = board
+        for id in snapshot.cardIDs {
+            if let carrier = try? card(id) { carrier.labels.append(label) }
+        }
+        return .removeLabel(id: snapshot.id)
+    }
+
+    private func removeLabel(_ id: UUID) throws -> BoardOperation {
+        let target = try label(id)
+        let snapshot = LabelSnapshot(
+            id: id, name: target.name, colorName: target.colorName,
+            cardIDs: target.cards.map(\.id).sorted { $0.uuidString < $1.uuidString })
+        context.delete(target)
+        return .addLabel(snapshot)
+    }
+
+    private func editLabel(_ id: UUID, name: String, colorName: String) throws -> BoardOperation {
+        let target = try label(id)
+        guard TagColor(rawValue: colorName) != nil else { throw BoardEditorError.invalidColor(colorName) }
+        let inverse = BoardOperation.editLabel(id: id, name: target.name, colorName: target.colorName)
+        target.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        target.colorName = colorName
+        return inverse
+    }
+
+    private func archiveCard(_ id: UUID) throws -> BoardOperation {
+        let target = try card(id)
+        guard let owner = target.list else { throw BoardEditorError.cardNotFound(id) }
+        let ordered = owner.sortedCards
+        let index = ordered.firstIndex { $0.id == id } ?? ordered.count
+        target.isArchived = true
+        Self.renumber(ordered.filter { $0.id != id })
+        return .restoreCard(id: id, at: index)
+    }
+
+    private func restoreCard(_ id: UUID, at index: Int) throws -> BoardOperation {
+        let target = try card(id)
+        guard let owner = target.list else { throw BoardEditorError.cardNotFound(id) }
+        var ordered = owner.sortedCards
+        target.isArchived = false
+        ordered.insert(target, at: min(max(index, 0), ordered.count))
+        Self.renumber(ordered)
+        return .archiveCard(id: id)
+    }
+
+    private func archiveList(_ id: UUID) throws -> BoardOperation {
+        let target = try list(id)
+        let ordered = board.sortedLists
+        let index = ordered.firstIndex { $0.id == id } ?? ordered.count
+        target.isArchived = true
+        Self.renumber(ordered.filter { $0.id != id })
+        return .restoreList(id: id, at: index)
+    }
+
+    private func restoreList(_ id: UUID, at index: Int) throws -> BoardOperation {
+        let target = try list(id)
+        var ordered = board.sortedLists
+        target.isArchived = false
+        ordered.insert(target, at: min(max(index, 0), ordered.count))
+        Self.renumber(ordered)
+        return .archiveList(id: id)
+    }
+
+    private func setWipLimit(_ id: UUID, _ limit: Int?) throws -> BoardOperation {
+        let target = try list(id)
+        if let limit, limit < 1 { throw BoardEditorError.invalidLimit(limit) }
+        let previous = target.wipLimit
+        target.wipLimit = limit
+        return .setWipLimit(id: id, limit: previous)
+    }
+
     // MARK: - Lookup and helpers
+
+    private func label(_ id: UUID) throws -> BoardLabel {
+        guard let found = board.labels.first(where: { $0.id == id }) else { throw BoardEditorError.labelNotFound(id) }
+        return found
+    }
 
     private func list(_ id: UUID) throws -> BoardList {
         guard let found = board.lists.first(where: { $0.id == id }) else { throw BoardEditorError.listNotFound(id) }
@@ -221,11 +361,15 @@ struct BoardEditor {
     }
 
     private static func snapshot(of card: Card) -> CardSnapshot {
-        CardSnapshot(id: card.id, text: card.text, imageFileName: card.imageFileName, createdAt: card.createdAt)
+        CardSnapshot(
+            id: card.id, text: card.text, imageFileName: card.imageFileName, createdAt: card.createdAt,
+            details: details(of: card))
     }
 
     private static func snapshot(of list: BoardList) -> ListSnapshot {
-        ListSnapshot(id: list.id, title: list.title, kind: list.kind, cards: list.sortedCards.map(snapshot(of:)))
+        ListSnapshot(
+            id: list.id, title: list.title, kind: list.kind, cards: list.sortedCards.map(snapshot(of:)),
+            wipLimit: list.wipLimit)
     }
 
     private static func renumber(_ lists: [BoardList]) {

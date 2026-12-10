@@ -27,3 +27,6 @@
 - (2026-12-10) XCUITest: `typeText` drops characters right after a focus change (wait ~0.7 s) and `\n` does not submit a field; use `typeKey(.return, …)`.
 - (2026-12-10) Backgrounds live in `Application Support/Quadro/Backgrounds`, re-encoded (PNG stays PNG, JPEG/HEIC become JPEG) and downscaled to 3840 px. Palette pick deletes the picture, so undoing a palette change restores the palette only, not the picture.
 - (2026-12-10) To Do boards reject list operations in `BoardEditor` (`fixedLists`), not only in the UI.
+- (2026-12-10) Archived cards and lists stay in the store but `sortedCards`/`sortedLists` hide them; `archiveCard`/`restoreCard` keep indexes exact for undo. Deleting a list while it holds archived cards loses them on undo.
+- (2026-12-10) Card color is a 28% tint of the palette card surface; `CardDetailTests` checks 4.5:1 contrast for every palette and color. Card details use one `setCardDetails` operation (full replace, exact inverse).
+- (2026-12-10) A SwiftUI card with `accessibilityElement(.combine)` hides its chips from XCUI; chip info is in the card's accessibility value instead.

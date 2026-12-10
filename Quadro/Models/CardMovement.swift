@@ -28,6 +28,6 @@ enum CardMovement {
     }
 
     private static func move(_ id: UUID, to list: BoardList, keeping index: Int) -> BoardOperation {
-        .moveCard(id: id, toListID: list.id, at: min(index, list.cards.count))
+        .moveCard(id: id, toListID: list.id, at: min(index, list.cardCount))
     }
 }

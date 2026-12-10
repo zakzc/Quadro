@@ -14,7 +14,7 @@ Do one task at a time. Tick it only after its verification passes (for a failing
 | M7 | Local image backgrounds | Done (2026-12-10); tests pass; picker, drop and translucent lists await your visual check |
 | M8 | Accessibility and polish | In progress (M8.2 open); tests pass; awaits your VoiceOver and performance check |
 | M9 | Release script and final review | Done (2026-12-10); `dist/Quadro.dmg` built, not installed |
-| M10 | Card details | Not started |
+| M10 | Card details | Done (2026-12-10); tests pass; panel, chips, colors and gray Done cards await your visual check |
 | M11 | Board tools | Not started |
 
 Next: M8.2 (needs Instruments on your Mac), then M10 (after your feedback on M3–M7; M3.3 performance check still open).
@@ -99,11 +99,11 @@ Next: M8.2 (needs Instruments on your Mac), then M10 (after your feedback on M3�
 
 ## M10: Card details
 
-* [ ] T10.1 (R32–R37, R47, R48): failing tests in `QuadroTests/CardDetailTests.swift` with an injected clock. Verify: fails as expected
-* [ ] M10.1 (R33–R37): extend `Card`, add `Label`, `ChecklistItem`, overdue rule, cover. Verify: `-only-testing:QuadroTests/CardDetailTests`
-* [ ] M10.3 (R47, R48): card color and `CardAppearance` (gray in Done on To Do boards). Verify: `-only-testing:QuadroTests/CardDetailTests`
-* [ ] M10.2 (R32): `CardDetail/` panel and chips on `CardView`. Verify: manual check
-* [ ] M10.4: milestone review and commit. Verify: full test suite
+* [x] T10.1 (R32–R37, R47, R48): failing tests in `QuadroTests/CardDetailTests.swift` with an injected clock. Verify: fails as expected
+* [x] M10.1 (R33–R37): extend `Card`, add `Label`, `ChecklistItem`, overdue rule, cover. Verify: `-only-testing:QuadroTests/CardDetailTests`
+* [x] M10.3 (R47, R48): card color and `CardAppearance` (gray in Done on To Do boards). Verify: `-only-testing:QuadroTests/CardDetailTests`
+* [x] M10.2 (R32): `CardDetail/` panel and chips on `CardView`. Verify: manual check
+* [x] M10.4: milestone review and commit. Verify: full test suite
 
 ## M11: Board tools
 

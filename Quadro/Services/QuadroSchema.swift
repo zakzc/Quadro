@@ -17,9 +17,9 @@ enum QuadroSchema {
 
     static let storeName = "Quadro"
 
-    /// Builds a container for the three model types at `location`.
+    /// Builds a container for the model types at `location`.
     static func makeContainer(location: Location) throws -> ModelContainer {
-        let schema = Schema([Board.self, BoardList.self, Card.self])
+        let schema = Schema([Board.self, BoardList.self, Card.self, BoardLabel.self, ChecklistItem.self])
         let configuration: ModelConfiguration
         switch location {
         case .inMemory:
