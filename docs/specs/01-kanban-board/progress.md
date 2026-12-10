@@ -8,7 +8,7 @@ Do one task at a time. Tick it only after its verification passes (for a failing
 | M1 | Models, persistence and board library | Done (2026-12-10); tests pass; M1.3 gallery UI awaits your visual check |
 | M2 | Lists and cards (text, links, images) | Done (2026-12-10); tests pass; M2.4 board UI awaits your visual check |
 | M3 | Drag and drop | In progress (M3.3 open); tests pass; awaits your hands-on drag check |
-| M4 | Undo and keyboard | Not started |
+| M4 | Undo and keyboard | Done (2026-12-10); tests pass |
 | M5 | To Do mode with collapsible Done | Not started |
 | M6 | Palettes | Not started |
 | M7 | Local image backgrounds | Not started |
@@ -57,11 +57,11 @@ Next: M3, T3.1.
 
 ## M4: Undo and keyboard
 
-* [ ] T4.1 (R30): failing tests in `QuadroTests/UndoTests.swift`. Verify: fails as expected
-* [ ] M4.1 (R30): wire `BoardOperation` inverses to `UndoManager`. Verify: `-only-testing:QuadroTests/UndoTests`
-* [ ] T4.2 (R31): failing UI tests in `QuadroUITests/KeyboardTests.swift`. Verify: fails as expected
-* [ ] M4.2 (R31): keyboard commands (⌘N, Return, Delete, ⌥ arrows). Verify: `-only-testing:QuadroUITests/KeyboardTests`
-* [ ] M4.3: milestone review and commit. Verify: full test suite
+* [x] T4.1 (R30): failing tests in `QuadroTests/UndoTests.swift`. Verify: fails as expected
+* [x] M4.1 (R30): wire `BoardOperation` inverses to `UndoManager` (in `BoardEditor.apply`, so every path is undoable). Verify: `-only-testing:QuadroTests/UndoTests`
+* [x] T4.2 (R31): failing UI tests in `QuadroUITests/KeyboardTests.swift`. Verify: fails as expected
+* [x] M4.2 (R31): keyboard commands (⌘N, Return, Delete, ⌥ arrows). Verify: `-only-testing:QuadroUITests/KeyboardTests`
+* [x] M4.3: milestone review and commit. Verify: full test suite
 
 ## M5: To Do mode with collapsible Done
 

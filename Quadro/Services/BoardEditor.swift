@@ -8,6 +8,10 @@ struct BoardEditor {
     let board: Board
     let context: ModelContext
     var clock: () -> Date = Date.init
+    /// When set, every applied operation registers its inverse here, so ⌘Z and ⇧⌘Z work (spec R30).
+    var undoManager: UndoManager?
+    /// Told when an undo or redo cannot be applied; it never fails silently.
+    var onUndoFailure: (Error) -> Void = { _ in }
 
     /// Performs `operation` and returns its inverse. Every operation checks its inputs before it
     /// changes anything, so a rejected one leaves the board unchanged. (`ModelContext.rollback`
@@ -21,7 +25,32 @@ struct BoardEditor {
         } catch {
             throw BoardStoreError(operation: "save the change to \"\(board.name)\"", underlying: error)
         }
+        registerUndo(inverse)
         return inverse
+    }
+
+    /// Registers `inverse` with the undo manager. While the manager is undoing, the same call
+    /// records the redo, so undo and redo share this one path.
+    private func registerUndo(_ inverse: BoardOperation) {
+        guard let undoManager else { return }
+        let step = UndoStep(editor: self, operation: inverse)
+        undoManager.registerUndo(withTarget: board) { _ in
+            MainActor.assumeIsolated { step.run() }
+        }
+    }
+
+    /// An inverse operation waiting in the undo manager. The manager runs it on the main thread.
+    private struct UndoStep: @unchecked Sendable {
+        let editor: BoardEditor
+        let operation: BoardOperation
+
+        @MainActor func run() {
+            do {
+                try editor.apply(operation)
+            } catch {
+                editor.onUndoFailure(error)
+            }
+        }
     }
 
     /// Adds a list at the end of the board.

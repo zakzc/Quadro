@@ -7,6 +7,8 @@ struct BoardView: View {
     let close: () -> Void
 
     @Environment(\.modelContext) private var context
+    @Environment(\.undoManager) private var undoManager
+    @State private var interaction = BoardInteraction()
     @State private var editingListID: UUID?
     @State private var errorMessage: String?
     @State private var controller = DragController()
@@ -17,7 +19,12 @@ struct BoardView: View {
     static let columnGap: CGFloat = 12
     private static let boardSpace = "board"
 
-    private var editor: BoardEditor { BoardEditor(board: board, context: context) }
+    private var editor: BoardEditor {
+        var editor = BoardEditor(board: board, context: context)
+        editor.undoManager = undoManager
+        editor.onUndoFailure = { report($0) }
+        return editor
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -52,6 +59,9 @@ struct BoardView: View {
             .dragAutoScroll(axis: .horizontal, isActive: controller.isDragging, controller: controller, position: $boardScroll)
         }
         .environment(controller)
+        .environment(interaction)
+        .focusedSceneValue(\.newCardAction, newCard)
+        .onDisappear { undoManager?.removeAllActions() }
         .alert("Something went wrong", isPresented: errorBinding) {
             Button("OK") { errorMessage = nil }
         } message: {
@@ -110,6 +120,15 @@ struct BoardView: View {
         return CardOrdering.insertionIndex(pointer: point.x, midpoints: midpoints)
     }
 
+    // MARK: - Keyboard (spec R31)
+
+    /// ⌘N: opens the card composer in the selected card's list, or in the first list.
+    private func newCard() {
+        let selected = board.sortedLists.first { list in list.cards.contains { $0.id == interaction.selectedCardID } }
+        guard let list = selected ?? board.sortedLists.first else { return }
+        interaction.composerRequestListID = list.id
+    }
+
     private func perform(_ operation: BoardOperation) {
         do {
             try editor.apply(operation)
@@ -151,5 +170,17 @@ struct BoardView: View {
 
     private var errorBinding: Binding<Bool> {
         Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
+    }
+}
+
+private struct NewCardActionKey: FocusedValueKey {
+    typealias Value = () -> Void
+}
+
+extension FocusedValues {
+    /// Opens a card composer on the open board (⌘N).
+    var newCardAction: (() -> Void)? {
+        get { self[NewCardActionKey.self] }
+        set { self[NewCardActionKey.self] = newValue }
     }
 }

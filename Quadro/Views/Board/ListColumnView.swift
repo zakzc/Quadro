@@ -16,6 +16,7 @@ struct ListColumnView: View {
     @FocusState private var titleFocused: Bool
     @FocusState private var composerFocused: Bool
     @Environment(DragController.self) private var controller
+    @Environment(BoardInteraction.self) private var interaction
 
     static let width: CGFloat = 280
     /// Space below each card; part of the card's slot so the placeholder can match it exactly.
@@ -44,6 +45,12 @@ struct ListColumnView: View {
             Button("Delete list", role: .destructive, action: deleteList)
         } message: {
             Text("You can undo this with ⌘Z.")
+        }
+        .onChange(of: interaction.composerRequestListID) {
+            guard interaction.composerRequestListID == list.id else { return }
+            interaction.composerRequestListID = nil
+            isAddingCard = true
+            composerFocused = true
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("List \(list.title), \(list.cards.count) cards")
@@ -129,6 +136,7 @@ struct ListColumnView: View {
                 .textFieldStyle(.roundedBorder)
                 .lineLimit(1...6)
                 .focused($composerFocused)
+                .onAppear { composerFocused = true }
                 .onSubmit(addCard)
                 .onExitCommand(perform: stopAddingCard)
         } else {

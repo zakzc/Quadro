@@ -9,11 +9,14 @@ struct CardView: View {
     let report: (Error) -> Void
 
     @Environment(\.imageStore) private var imageStore
+    @Environment(BoardInteraction.self) private var interaction
     @State private var isEditing = false
     @State private var draftText = ""
     @State private var image: NSImage?
     @State private var showsImagePicker = false
     @FocusState private var editorFocused: Bool
+    /// Keyboard focus is what makes a card the target of Return, Delete and ⌥ + arrow.
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -45,7 +48,19 @@ struct CardView: View {
         .background(.background, in: RoundedRectangle(cornerRadius: 8))
         .shadow(color: .black.opacity(0.12), radius: 1, y: 1)
         .contentShape(RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            if interaction.selectedCardID == card.id {
+                RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor, lineWidth: 2)
+            }
+        }
         .onTapGesture(count: 2) { isEditing = true }
+        .onTapGesture { interaction.selectedCardID = card.id }
+        .focusable()
+        .focusEffectDisabled()
+        .focused($isFocused)
+        .onKeyPress(phases: [.down, .repeat], action: handleKey)
+        .onChange(of: isFocused) { if isFocused { interaction.selectedCardID = card.id } }
+        .onChange(of: interaction.selectedCardID) { if interaction.selectedCardID == card.id { isFocused = true } }
         .contextMenu { menu }
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first else { return false }
@@ -61,6 +76,7 @@ struct CardView: View {
         .task(id: card.imageFileName) { await loadImage() }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(card.text.isEmpty ? "Card with image" : card.text)
+        .accessibilityAddTraits(interaction.selectedCardID == card.id ? .isSelected : [])
     }
 
     @ViewBuilder private var menu: some View {
@@ -73,6 +89,43 @@ struct CardView: View {
         }
         Divider()
         Button("Delete card", role: .destructive) { apply(.removeCard(id: card.id)) }
+    }
+
+    /// Return edits, Delete removes and ⌥ + arrow moves this card (spec R31). Only while the card
+    /// itself has focus, so typing in a text field is never taken for a command.
+    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        guard isFocused, !isEditing else { return .ignored }
+        let modifiers = press.modifiers.intersection([.command, .option, .control, .shift])
+        if modifiers.isEmpty {
+            if press.key == .return {
+                isEditing = true
+                return .handled
+            }
+            guard Self.isDeleteKey(press) else { return .ignored }
+            interaction.selectedCardID = nil
+            apply(.removeCard(id: card.id))
+            return .handled
+        }
+        guard modifiers == .option, let direction = Self.direction(of: press.key), let board = card.list?.board else {
+            return .ignored
+        }
+        if let operation = CardMovement.operation(moving: card.id, direction, on: board) { apply(operation) }
+        return .handled
+    }
+
+    /// Backspace and forward delete; the key code differs between keyboards and test drivers.
+    private static func isDeleteKey(_ press: KeyPress) -> Bool {
+        press.key == .delete || press.key == .deleteForward || press.characters == "\u{8}" || press.characters == "\u{7F}"
+    }
+
+    private static func direction(of key: KeyEquivalent) -> MoveDirection? {
+        switch key {
+        case .upArrow: .up
+        case .downArrow: .down
+        case .leftArrow: .left
+        case .rightArrow: .right
+        default: nil
+        }
     }
 
     private func commitEdit() {

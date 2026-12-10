@@ -12,6 +12,9 @@ struct QuadroApp: App {
                 .environment(library)
                 .modelContainer(library.container)
         }
+        .commands {
+            CommandGroup(replacing: .newItem) { NewCardCommand() }
+        }
     }
 
     /// The real library, or an in-memory one with sample data when launched by UI tests.
@@ -21,5 +24,16 @@ struct QuadroApp: App {
         let library = AppLibrary(location: .inMemory)
         UITestSeed.populate(library)
         return library
+    }
+}
+
+/// The "New Card" menu item (⌘N); it acts on the open board and is disabled in the gallery.
+private struct NewCardCommand: View {
+    @FocusedValue(\.newCardAction) private var newCard
+
+    var body: some View {
+        Button("New Card") { newCard?() }
+            .keyboardShortcut("n")
+            .disabled(newCard == nil)
     }
 }

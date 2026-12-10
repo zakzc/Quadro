@@ -21,3 +21,7 @@
 
 ## Paths to avoid
 - Tauri + React/TS: rejected, drag fluidity and code reuse favour native.
+
+- (2026-12-10) `onKeyPress` on an ancestor also sees Return/Delete typed in a child TextField, so board-level key handling stole Return from the card composer. Card commands live on the focused `CardView` and ignore keys while editing.
+- (2026-12-10) Undo lives in `BoardEditor.apply` (it registers each inverse with the window's `UndoManager`, target = the `Board`). Tests need `groupsByEvent = false` and an explicit undo group per step; registering outside a group crashes.
+- (2026-12-10) XCUITest: `typeText` drops characters right after a focus change (wait ~0.7 s) and `\n` does not submit a field; use `typeKey(.return, …)`.
