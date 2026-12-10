@@ -7,6 +7,7 @@ struct BoardView: View {
     let close: () -> Void
 
     @Environment(\.modelContext) private var context
+    @Environment(AppLibrary.self) private var library
     @Environment(\.undoManager) private var undoManager
     @State private var interaction = BoardInteraction()
     @State private var editingListID: UUID?
@@ -30,7 +31,25 @@ struct BoardView: View {
         VStack(spacing: 0) {
             header
             Divider()
-            ScrollView(.horizontal) {
+            if board.mode == .todo {
+                todoColumns
+            } else {
+                kanbanColumns
+            }
+        }
+        .environment(controller)
+        .environment(interaction)
+        .focusedSceneValue(\.newCardAction, newCard)
+        .onDisappear { undoManager?.removeAllActions() }
+        .alert("Something went wrong", isPresented: errorBinding) {
+            Button("OK") { errorMessage = nil }
+        } message: {
+            Text(errorMessage ?? "")
+        }
+    }
+
+    private var kanbanColumns: some View {
+        ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(rows) { row in
                         switch row {
@@ -55,17 +74,33 @@ struct BoardView: View {
                     apply: { operation in perform(operation) }))
                 .padding(16)
             }
-            .scrollPosition($boardScroll)
-            .dragAutoScroll(axis: .horizontal, isActive: controller.isDragging, controller: controller, position: $boardScroll)
+        .scrollPosition($boardScroll)
+        .dragAutoScroll(axis: .horizontal, isActive: controller.isDragging, controller: controller, position: $boardScroll)
+    }
+
+    /// A To Do board: Todo and Doing share the width; Done is a full column or a narrow strip (R19–R21).
+    private var todoColumns: some View {
+        HStack(alignment: .top, spacing: Self.columnGap) {
+            ForEach(board.sortedLists) { list in
+                if list.kind == .done && board.isDoneCollapsed {
+                    DoneStripView(list: list, expand: { setDoneCollapsed(false) }, apply: perform)
+                } else {
+                    ListColumnView(
+                        list: list, editor: editor, editingListID: $editingListID, report: report,
+                        collapse: list.kind == .done ? { setDoneCollapsed(true) } : nil)
+                }
+            }
         }
-        .environment(controller)
-        .environment(interaction)
-        .focusedSceneValue(\.newCardAction, newCard)
-        .onDisappear { undoManager?.removeAllActions() }
-        .alert("Something went wrong", isPresented: errorBinding) {
-            Button("OK") { errorMessage = nil }
-        } message: {
-            Text(errorMessage ?? "")
+        .animation(.snappy(duration: 0.25), value: board.isDoneCollapsed)
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private func setDoneCollapsed(_ isCollapsed: Bool) {
+        do {
+            try library.store.setDoneCollapsed(board, isCollapsed)
+        } catch {
+            report(error)
         }
     }
 

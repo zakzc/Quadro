@@ -13,6 +13,8 @@ final class Board {
     var deletedAt: Date?
     /// Raw value of `BoardMode`; read it through `mode`.
     var modeRaw: String
+    /// Whether the Done list of a To Do board is shrunk to a strip (spec R20).
+    var isDoneCollapsed: Bool = false
     @Relationship(deleteRule: .cascade, inverse: \BoardList.board) var lists: [BoardList] = []
 
     init(id: UUID = UUID(), name: String, mode: BoardMode = .freeLists, now: Date = Date()) {

@@ -72,6 +72,7 @@ struct BoardEditor {
     // MARK: - Performing operations
 
     private func perform(_ operation: BoardOperation) throws -> BoardOperation {
+        if board.mode == .todo, operation.changesLists { throw BoardEditorError.fixedLists }
         switch operation {
         case .addList(let snapshot, let index):
             return try addList(snapshot, at: index)

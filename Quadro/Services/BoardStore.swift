@@ -35,8 +35,21 @@ final class BoardStore {
     func createBoard(name: String? = nil, mode: BoardMode = .freeLists) throws -> Board {
         let board = Board(name: Self.cleaned(name) ?? Self.defaultBoardName, mode: mode, now: clock())
         context.insert(board)
+        if mode == .todo {
+            for (index, kind) in BoardMode.todoListKinds.enumerated() {
+                let list = BoardList(title: kind.defaultTitle, position: index, kind: kind)
+                list.board = board
+                context.insert(list)
+            }
+        }
         try save(operation: "create the board")
         return board
+    }
+
+    /// Collapses or expands the Done list of a To Do board; the choice is kept per board.
+    func setDoneCollapsed(_ board: Board, _ isCollapsed: Bool) throws {
+        board.isDoneCollapsed = isCollapsed
+        try save(operation: "change the Done list of \"\(board.name)\"")
     }
 
     /// Renames a board; a blank name is ignored.
@@ -57,6 +70,7 @@ final class BoardStore {
     @discardableResult
     func duplicate(_ board: Board) throws -> Board {
         let copy = Board(name: "\(board.name) copy", mode: board.mode, now: clock())
+        copy.isDoneCollapsed = board.isDoneCollapsed
         context.insert(copy)
         for list in board.sortedLists {
             let listCopy = BoardList(title: list.title, position: list.position, kind: list.kind)

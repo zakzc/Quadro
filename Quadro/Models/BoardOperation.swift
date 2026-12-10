@@ -31,10 +31,21 @@ enum BoardOperation: Equatable {
     case moveList(id: UUID, to: Int)
 }
 
+extension BoardOperation {
+    /// True for operations that add, remove, rename or reorder lists.
+    var changesLists: Bool {
+        switch self {
+        case .addList, .removeList, .renameList, .moveList: true
+        case .addCard, .removeCard, .editCard, .moveCard: false
+        }
+    }
+}
+
 /// Why a board change could not be made.
 enum BoardEditorError: LocalizedError, Equatable {
     case emptyTitle
     case emptyCard
+    case fixedLists
     case listNotFound(UUID)
     case cardNotFound(UUID)
 
@@ -42,6 +53,7 @@ enum BoardEditorError: LocalizedError, Equatable {
         switch self {
         case .emptyTitle: "A list needs a title."
         case .emptyCard: "A card needs text or an image."
+        case .fixedLists: "A To Do board always has the lists Todo, Doing and Done; they cannot be added, renamed, moved or removed."
         case .listNotFound(let id): "The list \(id.uuidString) no longer exists on this board."
         case .cardNotFound(let id): "The card \(id.uuidString) no longer exists on this board."
         }

@@ -9,7 +9,7 @@ Do one task at a time. Tick it only after its verification passes (for a failing
 | M2 | Lists and cards (text, links, images) | Done (2026-12-10); tests pass; M2.4 board UI awaits your visual check |
 | M3 | Drag and drop | In progress (M3.3 open); tests pass; awaits your hands-on drag check |
 | M4 | Undo and keyboard | Done (2026-12-10); tests pass |
-| M5 | To Do mode with collapsible Done | Not started |
+| M5 | To Do mode with collapsible Done | Done (2026-12-10); tests pass; awaits your visual check |
 | M6 | Palettes | Not started |
 | M7 | Local image backgrounds | Not started |
 | M8 | Accessibility and polish | Not started |
@@ -65,12 +65,12 @@ Next: M3, T3.1.
 
 ## M5: To Do mode with collapsible Done
 
-* [ ] T5.1 (R19–R22): failing tests in `QuadroTests/TodoModeTests.swift`. Verify: fails as expected
-* [ ] M5.1 (R19, R22): `BoardMode`, `ListKind`, board type chosen at creation, immutable (type fixed at creation, R22). Verify: `-only-testing:QuadroTests/TodoModeTests`
-* [ ] M5.2 (R20, R21): `DoneStripView`, collapse state persisted, drop on strip. Verify: `-only-testing:QuadroTests/TodoModeTests`
-* [ ] T5.2 (R20, R21): failing UI tests in `QuadroUITests/DoneCollapseTests.swift`. Verify: fails as expected
-* [ ] M5.3 (R20, R21): animate width redistribution. Verify: `-only-testing:QuadroUITests/DoneCollapseTests`
-* [ ] M5.4: milestone review and commit. Verify: full test suite
+* [x] T5.1 (R19–R22): failing tests in `QuadroTests/TodoModeTests.swift`. Verify: fails as expected
+* [x] M5.1 (R19, R22): `BoardMode`, `ListKind`, board type chosen at creation, immutable (type fixed at creation, R22). Verify: `-only-testing:QuadroTests/TodoModeTests`
+* [x] M5.2 (R20, R21): `DoneStripView`, collapse state persisted, drop on strip. Verify: `-only-testing:QuadroTests/TodoModeTests`
+* [x] T5.2 (R20, R21): failing UI tests in `QuadroUITests/DoneCollapseTests.swift`. Verify: fails as expected
+* [x] M5.3 (R20, R21): animate width redistribution. Verify: `-only-testing:QuadroUITests/DoneCollapseTests`
+* [x] M5.4: milestone review and commit. Verify: full test suite
 
 ## M6: Palettes
 

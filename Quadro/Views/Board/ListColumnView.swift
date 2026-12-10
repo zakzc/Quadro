@@ -6,6 +6,8 @@ struct ListColumnView: View {
     let editor: BoardEditor
     @Binding var editingListID: UUID?
     let report: (Error) -> Void
+    /// Set on the Done list of a To Do board: shrinks it to a strip (spec R20).
+    var collapse: (() -> Void)?
 
     @State private var titleText = ""
     @State private var isAddingCard = false
@@ -19,8 +21,12 @@ struct ListColumnView: View {
     @Environment(BoardInteraction.self) private var interaction
 
     static let width: CGFloat = 280
+    /// Narrowest a fixed list gets when it shares the board's width.
+    static let minFlexibleWidth: CGFloat = 220
     /// Space below each card; part of the card's slot so the placeholder can match it exactly.
     private static let cardGap: CGFloat = 8
+    /// To Do boards have three fixed lists that share the board's width.
+    private var isFixed: Bool { list.board?.mode == .todo }
     private var contentSpace: String { "cards-\(list.id.uuidString)" }
 
     var body: some View {
@@ -35,7 +41,7 @@ struct ListColumnView: View {
             footer
         }
         .padding(10)
-        .frame(width: Self.width)
+        .frame(minWidth: isFixed ? Self.minFlexibleWidth : Self.width, maxWidth: isFixed ? .infinity : Self.width)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
         .confirmationDialog(
@@ -59,6 +65,14 @@ struct ListColumnView: View {
     // MARK: - Header
 
     @ViewBuilder private var header: some View {
+        if isFixed {
+            headerContent
+        } else {
+            draggableHeader
+        }
+    }
+
+    private var draggableHeader: some View {
         headerContent
             .onDrag {
                 controller.begin(.list(list.id), size: CGSize(width: Self.width + BoardView.columnGap, height: 0))
@@ -72,7 +86,16 @@ struct ListColumnView: View {
 
     @ViewBuilder private var headerContent: some View {
         HStack {
-            if editingListID == list.id {
+            if isFixed {
+                Text(list.title).font(.headline)
+                Spacer()
+                if let collapse {
+                    Button(action: collapse) { Image(systemName: "chevron.right.2") }
+                        .buttonStyle(.borderless)
+                        .help("Collapse Done")
+                        .accessibilityLabel("Collapse Done")
+                }
+            } else if editingListID == list.id {
                 TextField("List title", text: $titleText)
                     .textFieldStyle(.roundedBorder)
                     .focused($titleFocused)

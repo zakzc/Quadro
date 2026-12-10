@@ -24,7 +24,7 @@ struct GalleryView: View {
                         .disabled(trashedBoards.isEmpty)
                 }
                 ToolbarItem {
-                    Button("New board", systemImage: "plus", action: createBoard)
+                    newBoardMenu
                 }
             }
             .sheet(isPresented: $showsTrash) {
@@ -42,6 +42,14 @@ struct GalleryView: View {
             }
     }
 
+    /// The type is chosen here and fixed for the life of the board (spec R22).
+    private var newBoardMenu: some View {
+        Menu("New board", systemImage: "plus") {
+            Button("Kanban board") { createBoard(mode: .freeLists) }
+            Button("To Do board") { createBoard(mode: .todo) }
+        }
+    }
+
     @ViewBuilder private var content: some View {
         if boards.isEmpty {
             ContentUnavailableView {
@@ -49,7 +57,7 @@ struct GalleryView: View {
             } description: {
                 Text("Create a board to start organizing cards.")
             } actions: {
-                Button("New board", action: createBoard).buttonStyle(.borderedProminent)
+                newBoardMenu.menuStyle(.borderedButton)
             }
         } else {
             ScrollView {
@@ -89,8 +97,8 @@ struct GalleryView: View {
         trashedBoards.sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
     }
 
-    private func createBoard() {
-        perform { open(try library.store.createBoard()) }
+    private func createBoard(mode: BoardMode) {
+        perform { open(try library.store.createBoard(mode: mode)) }
     }
 
     private func commitRename() {

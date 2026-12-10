@@ -18,30 +18,34 @@ import Testing
         return (board, editor, cards)
     }
 
+    private func id(_ cards: [String: Card], _ name: String) throws -> UUID {
+        try #require(cards[name]).id
+    }
+
     // R31
     @Test func upMovesOneStepTowardTheTopOfItsList() throws {
         let (board, editor, cards) = try makeBoard()
-        let operation = try #require(CardMovement.operation(moving: cards["a2"]!.id, .up, on: board))
+        let operation = try #require(CardMovement.operation(moving: try id(cards, "a2"), .up, on: board))
         try editor.apply(operation)
         #expect(board.sortedLists[0].sortedCards.map(\.text) == ["a2", "a1", "a3"])
     }
 
     @Test func downMovesOneStepTowardTheBottomOfItsList() throws {
         let (board, editor, cards) = try makeBoard()
-        let operation = try #require(CardMovement.operation(moving: cards["a2"]!.id, .down, on: board))
+        let operation = try #require(CardMovement.operation(moving: try id(cards, "a2"), .down, on: board))
         try editor.apply(operation)
         #expect(board.sortedLists[0].sortedCards.map(\.text) == ["a1", "a3", "a2"])
     }
 
     @Test func upOnTheFirstAndDownOnTheLastCardDoNothing() throws {
         let (board, _, cards) = try makeBoard()
-        #expect(CardMovement.operation(moving: cards["a1"]!.id, .up, on: board) == nil)
-        #expect(CardMovement.operation(moving: cards["a3"]!.id, .down, on: board) == nil)
+        #expect(CardMovement.operation(moving: (try id(cards, "a1")), .up, on: board) == nil)
+        #expect(CardMovement.operation(moving: (try id(cards, "a3")), .down, on: board) == nil)
     }
 
     @Test func rightMovesToTheNextListKeepingItsIndex() throws {
         let (board, editor, cards) = try makeBoard()
-        let operation = try #require(CardMovement.operation(moving: cards["a3"]!.id, .right, on: board))
+        let operation = try #require(CardMovement.operation(moving: try id(cards, "a3"), .right, on: board))
         try editor.apply(operation)
         // Index 2 does not exist in B (one card), so the card goes to the end.
         #expect(board.sortedLists[1].sortedCards.map(\.text) == ["b1", "a3"])
@@ -50,20 +54,20 @@ import Testing
 
     @Test func leftMovesToThePreviousListAndIntoAnEmptyListWorks() throws {
         let (board, editor, cards) = try makeBoard()
-        let right = try #require(CardMovement.operation(moving: cards["b1"]!.id, .right, on: board))
+        let right = try #require(CardMovement.operation(moving: try id(cards, "b1"), .right, on: board))
         try editor.apply(right)
         #expect(board.sortedLists[2].sortedCards.map(\.text) == ["b1"])
-        let left = try #require(CardMovement.operation(moving: cards["b1"]!.id, .left, on: board))
+        let left = try #require(CardMovement.operation(moving: try id(cards, "b1"), .left, on: board))
         try editor.apply(left)
         #expect(board.sortedLists[1].sortedCards.map(\.text) == ["b1"])
     }
 
     @Test func leftFromTheFirstListAndRightFromTheLastDoNothing() throws {
         let (board, editor, cards) = try makeBoard()
-        #expect(CardMovement.operation(moving: cards["a1"]!.id, .left, on: board) == nil)
-        let toC = try #require(CardMovement.operation(moving: cards["b1"]!.id, .right, on: board))
+        #expect(CardMovement.operation(moving: (try id(cards, "a1")), .left, on: board) == nil)
+        let toC = try #require(CardMovement.operation(moving: try id(cards, "b1"), .right, on: board))
         try editor.apply(toC)
-        #expect(CardMovement.operation(moving: cards["b1"]!.id, .right, on: board) == nil)
+        #expect(CardMovement.operation(moving: (try id(cards, "b1")), .right, on: board) == nil)
     }
 
     @Test func anUnknownCardGivesNoOperation() throws {

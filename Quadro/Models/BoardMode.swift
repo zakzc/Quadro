@@ -9,6 +9,9 @@ enum BoardMode: String, CaseIterable, Sendable {
 
     /// The mode used when a stored value is unreadable.
     static let fallback: BoardMode = .freeLists
+
+    /// The fixed lists of a To Do board, in order.
+    static let todoListKinds: [ListKind] = [.todo, .doing, .done]
 }
 
 /// The role of a list on its board.
@@ -17,4 +20,14 @@ enum ListKind: String, CaseIterable, Sendable {
 
     /// The kind used when a stored value is unreadable.
     static let fallback: ListKind = .custom
+
+    /// The title a fixed list gets when its board is created.
+    var defaultTitle: String {
+        switch self {
+        case .custom: "New list"
+        case .todo: "Todo"
+        case .doing: "Doing"
+        case .done: "Done"
+        }
+    }
 }
