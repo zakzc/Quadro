@@ -1,0 +1,143 @@
+import AppKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// A card: text with clickable links and an optional image (spec R9–R13).
+struct CardView: View {
+    let card: Card
+    let editor: BoardEditor
+    let report: (Error) -> Void
+
+    @Environment(\.imageStore) private var imageStore
+    @State private var isEditing = false
+    @State private var draftText = ""
+    @State private var image: NSImage?
+    @State private var showsImagePicker = false
+    @FocusState private var editorFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .accessibilityLabel("Card image")
+            }
+            if isEditing {
+                TextField("Card text", text: $draftText, axis: .vertical)
+                    .lineLimit(1...10)
+                    .focused($editorFocused)
+                    .onSubmit(commitEdit)
+                    .onExitCommand { isEditing = false }
+                    .onAppear {
+                        draftText = card.text
+                        editorFocused = true
+                    }
+            } else if !card.text.isEmpty {
+                Text(LinkDetector.attributedText(card.text))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.disabled)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background, in: RoundedRectangle(cornerRadius: 8))
+        .shadow(color: .black.opacity(0.12), radius: 1, y: 1)
+        .contentShape(RoundedRectangle(cornerRadius: 8))
+        .onTapGesture(count: 2) { isEditing = true }
+        .contextMenu { menu }
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let url = urls.first else { return false }
+            setImage { try imageStore.add(contentsOf: url) }
+            return true
+        }
+        .fileImporter(isPresented: $showsImagePicker, allowedContentTypes: ImageStore.supportedTypes) { result in
+            switch result {
+            case .success(let url): setImage { try imageStore.add(contentsOf: url) }
+            case .failure(let error): report(error)
+            }
+        }
+        .task(id: card.imageFileName) { await loadImage() }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(card.text.isEmpty ? "Card with image" : card.text)
+    }
+
+    @ViewBuilder private var menu: some View {
+        Button("Edit") { isEditing = true }
+        Button("Add image…") { showsImagePicker = true }
+        Button("Paste image") { setImage { try imageStore.add(data: try Self.pasteboardImageData(), originalName: "Pasted image") } }
+            .disabled(!Self.pasteboardHasImage)
+        if card.imageFileName != nil {
+            Button("Remove image") { apply(.editCard(id: card.id, text: card.text, imageFileName: nil)) }
+        }
+        Divider()
+        Button("Delete card", role: .destructive) { apply(.removeCard(id: card.id)) }
+    }
+
+    private func commitEdit() {
+        isEditing = false
+        apply(.editCard(id: card.id, text: draftText, imageFileName: card.imageFileName))
+    }
+
+    /// Stores a new image for this card; a rejected file is reported and the card stays unchanged.
+    private func setImage(_ store: () throws -> String) {
+        do {
+            let fileName = try store()
+            try editor.apply(.editCard(id: card.id, text: card.text, imageFileName: fileName))
+        } catch {
+            report(error)
+        }
+    }
+
+    private func apply(_ operation: BoardOperation) {
+        do {
+            try editor.apply(operation)
+        } catch {
+            report(error)
+        }
+    }
+
+    private func loadImage() async {
+        guard let fileName = card.imageFileName else {
+            image = nil
+            return
+        }
+        let store = imageStore
+        let cgImage = await Task.detached { store.thumbnail(fileName: fileName, maxPixelSize: 720) }.value
+        guard let cgImage else {
+            image = nil
+            return
+        }
+        image = NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width / 2, height: cgImage.height / 2))
+    }
+
+    // MARK: - Pasteboard
+
+    private static var pasteboardHasImage: Bool {
+        NSPasteboard.general.canReadObject(forClasses: [NSImage.self], options: nil)
+    }
+
+    /// PNG data of the image on the general pasteboard.
+    private static func pasteboardImageData() throws -> Data {
+        let board = NSPasteboard.general
+        if let png = board.data(forType: .png) { return png }
+        if let tiff = board.data(forType: .tiff),
+           let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+            return png
+        }
+        throw ImageStoreError.unreadable(name: "Pasted image")
+    }
+}
+
+private struct ImageStoreKey: EnvironmentKey {
+    static let defaultValue = ImageStore.standard
+}
+
+extension EnvironmentValues {
+    /// Where card images are stored.
+    var imageStore: ImageStore {
+        get { self[ImageStoreKey.self] }
+        set { self[ImageStoreKey.self] = newValue }
+    }
+}

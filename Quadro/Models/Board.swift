@@ -72,6 +72,8 @@ final class Card {
     var text: String
     var position: Int
     var createdAt: Date
+    /// File name of the card's image in the `ImageStore`, if it has one.
+    var imageFileName: String?
     var list: BoardList?
 
     init(id: UUID = UUID(), text: String, position: Int, now: Date = Date()) {

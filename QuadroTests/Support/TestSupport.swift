@@ -24,3 +24,25 @@ final class TestClock: @unchecked Sendable {
     init(now: Date) { self.now = now }
     func advance(days: Int) { now = now.addingTimeInterval(Double(days) * 86_400) }
 }
+
+// MARK: - Image fixtures
+
+import CoreGraphics
+import ImageIO
+import UniformTypeIdentifiers
+
+/// Encodes a solid-color image of `type` (PNG, JPEG, HEIC or GIF) for tests; `nil` if the system cannot encode it.
+func makeImageData(type: UTType, width: Int = 40, height: Int = 20) -> Data? {
+    guard let context = CGContext(
+        data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+    else { return nil }
+    context.setFillColor(red: 0.2, green: 0.5, blue: 0.8, alpha: 1)
+    context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    guard let image = context.makeImage() else { return nil }
+    let output = NSMutableData()
+    guard let destination = CGImageDestinationCreateWithData(output, type.identifier as CFString, 1, nil) else { return nil }
+    CGImageDestinationAddImage(destination, image, nil)
+    guard CGImageDestinationFinalize(destination) else { return nil }
+    return output as Data
+}

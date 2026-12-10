@@ -6,7 +6,7 @@ Do one task at a time. Tick it only after its verification passes (for a failing
 |---|---|---|
 | M0 | Project setup (Xcode project, git, targets) | Done (2026-12-10); tests pass |
 | M1 | Models, persistence and board library | Done (2026-12-10); tests pass; M1.3 gallery UI awaits your visual check |
-| M2 | Lists and cards (text, links, images) | Not started |
+| M2 | Lists and cards (text, links, images) | Done (2026-12-10); tests pass; M2.4 board UI awaits your visual check |
 | M3 | Drag and drop | Not started |
 | M4 | Undo and keyboard | Not started |
 | M5 | To Do mode with collapsible Done | Not started |
@@ -17,7 +17,7 @@ Do one task at a time. Tick it only after its verification passes (for a failing
 | M10 | Card details | Not started |
 | M11 | Board tools | Not started |
 
-Next: M2, T2.1.
+Next: M3, T3.1.
 
 ## M0: Project setup
 
@@ -37,14 +37,14 @@ Next: M2, T2.1.
 
 ## M2: Lists and cards (text, links, images)
 
-* [ ] T2.1 (R6, R7, R8, R12, R13): failing tests in `QuadroTests/BoardOperationTests.swift`. Verify: fails as expected
-* [ ] M2.1 (R6, R7, R8, R12, R13): implement `BoardOperation` with inverses. Verify: `-only-testing:QuadroTests/BoardOperationTests`
-* [ ] T2.2 (R9): failing tests in `QuadroTests/LinkDetectorTests.swift`. Verify: fails as expected
-* [ ] M2.2 (R9): implement `LinkDetector` and link rendering in `CardView`. Verify: `-only-testing:QuadroTests/LinkDetectorTests`
-* [ ] T2.3 (R10, R11): failing tests in `QuadroTests/ImageStoreTests.swift`. Verify: fails as expected
-* [ ] M2.3 (R10, R11): implement `ImageStore` and image drop/paste. Verify: `-only-testing:QuadroTests/ImageStoreTests`
-* [ ] M2.4 (R6–R13): `BoardView`, `ListColumnView`, `CardView`. Verify: manual check
-* [ ] M2.5: milestone review and commit. Verify: full test suite
+* [x] T2.1 (R6, R7, R8, R12, R13): failing tests in `QuadroTests/BoardOperationTests.swift`. Verify: fails as expected
+* [x] M2.1 (R6, R7, R8, R12, R13): implement `BoardOperation` with inverses. Verify: `-only-testing:QuadroTests/BoardOperationTests`
+* [x] T2.2 (R9): failing tests in `QuadroTests/LinkDetectorTests.swift`. Verify: fails as expected
+* [x] M2.2 (R9): implement `LinkDetector` and link rendering in `CardView`. Verify: `-only-testing:QuadroTests/LinkDetectorTests`
+* [x] T2.3 (R10, R11): failing tests in `QuadroTests/ImageStoreTests.swift`. Verify: fails as expected
+* [x] M2.3 (R10, R11): implement `ImageStore` and image drop/paste. Verify: `-only-testing:QuadroTests/ImageStoreTests`
+* [x] M2.4 (R6–R13): `BoardView`, `ListColumnView`, `CardView`. Verify: manual check
+* [x] M2.5: milestone review and commit. Verify: full test suite
 
 ## M3: Drag and drop
 
