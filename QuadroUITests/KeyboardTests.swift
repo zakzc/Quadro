@@ -55,3 +55,12 @@ final class KeyboardTests: XCTestCase {
         waitForLabel("Todo", "List Todo, 4 cards")
     }
 }
+
+extension KeyboardTests {
+    // R31: every card is labelled and says its place in the list for VoiceOver.
+    func testCardsAreLabelledWithTheirPosition() {
+        let card = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Card B")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertEqual(card.value as? String, "2 of 3")
+    }
+}

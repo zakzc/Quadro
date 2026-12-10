@@ -62,6 +62,7 @@ struct ListColumnView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("List \(list.title), \(list.cards.count) cards")
+        .accessibilityActions { listActions }
     }
 
     // MARK: - Header
@@ -123,6 +124,26 @@ struct ListColumnView: View {
                 .fixedSize()
                 .accessibilityLabel("List actions")
             }
+        }
+    }
+
+    /// Move, rename and delete for VoiceOver; fixed lists of a To Do board offer none.
+    @ViewBuilder private var listActions: some View {
+        if !isFixed, let board = list.board {
+            let lists = board.sortedLists
+            let index = lists.firstIndex { $0.id == list.id } ?? 0
+            if index > 0 { Button("Move list left") { moveList(to: index - 1) } }
+            if index < lists.count - 1 { Button("Move list right") { moveList(to: index + 1) } }
+            Button("Rename") { editingListID = list.id }
+            Button("Delete list", action: requestDelete)
+        }
+    }
+
+    private func moveList(to index: Int) {
+        do {
+            try editor.apply(.moveList(id: list.id, to: index))
+        } catch {
+            report(error)
         }
     }
 

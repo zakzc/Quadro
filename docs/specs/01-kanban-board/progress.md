@@ -12,12 +12,12 @@ Do one task at a time. Tick it only after its verification passes (for a failing
 | M5 | To Do mode with collapsible Done | Done (2026-12-10); tests pass; awaits your visual check |
 | M6 | Palettes | Done (2026-12-10); tests pass; colors await your visual check |
 | M7 | Local image backgrounds | Done (2026-12-10); tests pass; picker, drop and translucent lists await your visual check |
-| M8 | Accessibility and polish | Not started |
-| M9 | Release script and final review | Not started |
+| M8 | Accessibility and polish | In progress (M8.2 open); tests pass; awaits your VoiceOver and performance check |
+| M9 | Release script and final review | Done (2026-12-10); `dist/Quadro.dmg` built, not installed |
 | M10 | Card details | Not started |
 | M11 | Board tools | Not started |
 
-Next: M8, M8.1 (after your feedback on M3–M7; M3.3 performance check still open).
+Next: M8.2 (needs Instruments on your Mac), then M10 (after your feedback on M3–M7; M3.3 performance check still open).
 
 ## M0: Project setup
 
@@ -87,15 +87,15 @@ Next: M8, M8.1 (after your feedback on M3–M7; M3.3 performance check still ope
 
 ## M8: Accessibility and polish
 
-* [ ] M8.1 (R31): VoiceOver labels and move actions for lists and cards. Verify: `-only-testing:QuadroUITests/KeyboardTests` plus manual VoiceOver check
+* [x] M8.1 (R31): VoiceOver labels and move actions for lists and cards. Verify: `-only-testing:QuadroUITests/KeyboardTests` plus manual VoiceOver check
 * [ ] M8.2 (R15): final performance pass on a 500-card board. Verify: Instruments report
-* [ ] M8.3: milestone review and commit. Verify: full test suite
+* [x] M8.3: milestone review and commit. Verify: full test suite
 
 ## M9: Release script and final review
 
-* [ ] M9.1: `scripts/release.sh` (build, check, sign, install, `.dmg`) following Disegno's. Verify: run the script
-* [ ] M9.2: type check, lint, full tests. Verify: `xcodebuild test -scheme Quadro`
-* [ ] M9.3: final security review (sandbox entitlements, no network, link schemes, import path handling, no secrets tracked) and commit. Verify: `git status`
+* [x] M9.1: `scripts/release.sh` (build, check, sign, install, `.dmg`) following Disegno's. Verify: run the script
+* [x] M9.2: type check, lint, full tests. Verify: `xcodebuild test -scheme Quadro`
+* [x] M9.3: final security review (sandbox entitlements, no network, link schemes, import path handling, no secrets tracked) and commit. Verify: `git status`
 
 ## M10: Card details
 

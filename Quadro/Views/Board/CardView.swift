@@ -79,7 +79,30 @@ struct CardView: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(card.text.isEmpty ? "Card with image" : card.text)
         .accessibilityAddTraits(interaction.selectedCardID == card.id ? .isSelected : [])
+        .accessibilityValue(positionDescription)
+        .accessibilityAction(named: "Edit") { isEditing = true }
+        .accessibilityAction(named: "Delete") { apply(.removeCard(id: card.id)) }
+        .accessibilityActions { moveActions }
     }
+
+    /// "2 of 5" within its list, for VoiceOver.
+    private var positionDescription: String {
+        guard let list = card.list, let index = list.sortedCards.firstIndex(where: { $0.id == card.id }) else { return "" }
+        return "\(index + 1) of \(list.cards.count)"
+    }
+
+    /// Move actions for VoiceOver users, offered only where the move is possible (spec R31).
+    @ViewBuilder private var moveActions: some View {
+        ForEach(Self.moves, id: \.name) { move in
+            if let board = card.list?.board, let operation = CardMovement.operation(moving: card.id, move.direction, on: board) {
+                Button(move.name) { apply(operation) }
+            }
+        }
+    }
+
+    private static let moves: [(name: String, direction: MoveDirection)] = [
+        ("Move up", .up), ("Move down", .down), ("Move to previous list", .left), ("Move to next list", .right),
+    ]
 
     @ViewBuilder private var menu: some View {
         Button("Edit") { isEditing = true }
