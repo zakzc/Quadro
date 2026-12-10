@@ -9,6 +9,13 @@ struct BoardView: View {
     @Environment(\.modelContext) private var context
     @State private var editingListID: UUID?
     @State private var errorMessage: String?
+    @State private var controller = DragController()
+    @State private var boardScroll = ScrollPosition()
+    @State private var listFrames: [UUID: CGRect] = [:]
+
+    /// Space to the right of each list column; part of the column's slot like the card gap.
+    static let columnGap: CGFloat = 12
+    private static let boardSpace = "board"
 
     private var editor: BoardEditor { BoardEditor(board: board, context: context) }
 
@@ -17,20 +24,97 @@ struct BoardView: View {
             header
             Divider()
             ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(board.sortedLists) { list in
-                        ListColumnView(
-                            list: list, editor: editor, editingListID: $editingListID, report: report)
+                HStack(alignment: .top, spacing: 0) {
+                    ForEach(rows) { row in
+                        switch row {
+                        case .list(let list):
+                            columnSlot(list)
+                        case .placeholder:
+                            RoundedRectangle(cornerRadius: 12)
+                                .strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+                                .frame(width: ListColumnView.width)
+                                .padding(.trailing, Self.columnGap)
+                                .accessibilityHidden(true)
+                        }
                     }
                     addListButton
                 }
+                .frame(maxHeight: .infinity, alignment: .top)
+                .animation(.snappy(duration: 0.2), value: controller.listTarget)
+                .coordinateSpace(.named(Self.boardSpace))
+                .onDrop(of: [.listDrag], delegate: ListDropDelegate(
+                    controller: controller,
+                    insertionIndex: { listInsertionIndex(at: $0) },
+                    apply: { operation in perform(operation) }))
                 .padding(16)
             }
+            .scrollPosition($boardScroll)
+            .dragAutoScroll(axis: .horizontal, isActive: controller.isDragging, controller: controller, position: $boardScroll)
         }
+        .environment(controller)
         .alert("Something went wrong", isPresented: errorBinding) {
             Button("OK") { errorMessage = nil }
         } message: {
             Text(errorMessage ?? "")
+        }
+    }
+
+    private enum Row: Identifiable {
+        case list(BoardList)
+        case placeholder
+
+        var id: String {
+            switch self {
+            case .list(let list): list.id.uuidString
+            case .placeholder: "placeholder"
+            }
+        }
+    }
+
+    /// Lists in order with the placeholder where a dragged list would land. The dragged list keeps
+    /// its place (collapsed) so its drag source stays alive.
+    private var rows: [Row] {
+        var result: [Row] = []
+        var shown = 0
+        let target = controller.listTarget
+        for list in board.sortedLists {
+            if controller.isDragging(list: list.id) {
+                result.append(.list(list))
+                continue
+            }
+            if target == shown { result.append(.placeholder) }
+            result.append(.list(list))
+            shown += 1
+        }
+        if let target, target >= shown { result.append(.placeholder) }
+        return result
+    }
+
+    private func columnSlot(_ list: BoardList) -> some View {
+        let isDragged = controller.isDragging(list: list.id)
+        let space = Self.boardSpace
+        return ListColumnView(list: list, editor: editor, editingListID: $editingListID, report: report)
+            .padding(.trailing, Self.columnGap)
+            .frame(width: isDragged ? 0 : nil, alignment: .leading)
+            .clipped()
+            .opacity(isDragged ? 0 : 1)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { listFrames[list.id] = $0 }
+    }
+
+    /// Where a dragged list would be inserted among the other lists for a pointer position.
+    private func listInsertionIndex(at point: CGPoint) -> Int {
+        let frames = board.sortedLists.filter { !controller.isDragging(list: $0.id) }.compactMap { listFrames[$0.id] }
+        let midpoints = CardOrdering.midpoints(
+            of: frames, axis: .horizontal,
+            placeholderIndex: controller.listTarget, placeholderSize: controller.draggedSize.width)
+        return CardOrdering.insertionIndex(pointer: point.x, midpoints: midpoints)
+    }
+
+    private func perform(_ operation: BoardOperation) {
+        do {
+            try editor.apply(operation)
+        } catch {
+            report(error)
         }
     }
 
@@ -46,7 +130,7 @@ struct BoardView: View {
     private var addListButton: some View {
         Button(action: addList) {
             Label("Add a list", systemImage: "plus")
-                .frame(width: 280, alignment: .leading)
+                .frame(width: ListColumnView.width - 24, alignment: .leading)
                 .padding(12)
         }
         .buttonStyle(.plain)

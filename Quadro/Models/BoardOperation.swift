@@ -25,6 +25,10 @@ enum BoardOperation: Equatable {
     case addCard(CardSnapshot, listID: UUID, at: Int)
     case removeCard(id: UUID)
     case editCard(id: UUID, text: String, imageFileName: String?)
+    /// `at` is the card's index in the destination list once it has left its old place.
+    case moveCard(id: UUID, toListID: UUID, at: Int)
+    /// `to` is the list's index among the board's lists once it has left its old place.
+    case moveList(id: UUID, to: Int)
 }
 
 /// Why a board change could not be made.

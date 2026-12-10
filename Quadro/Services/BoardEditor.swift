@@ -9,21 +9,16 @@ struct BoardEditor {
     let context: ModelContext
     var clock: () -> Date = Date.init
 
-    /// Performs `operation` and returns its inverse. A failing operation leaves the board unchanged.
+    /// Performs `operation` and returns its inverse. Every operation checks its inputs before it
+    /// changes anything, so a rejected one leaves the board unchanged. (`ModelContext.rollback`
+    /// is not used: it invalidates the model objects that views still hold.)
     @discardableResult
     func apply(_ operation: BoardOperation) throws -> BoardOperation {
-        let inverse: BoardOperation
-        do {
-            inverse = try perform(operation)
-        } catch {
-            context.rollback()
-            throw error
-        }
+        let inverse = try perform(operation)
         board.updatedAt = clock()
         do {
             try context.save()
         } catch {
-            context.rollback()
             throw BoardStoreError(operation: "save the change to \"\(board.name)\"", underlying: error)
         }
         return inverse
@@ -61,6 +56,10 @@ struct BoardEditor {
             return try removeCard(id)
         case .editCard(let id, let text, let imageFileName):
             return try editCard(id, text: text, imageFileName: imageFileName)
+        case .moveCard(let id, let listID, let index):
+            return try moveCard(id, toListID: listID, at: index)
+        case .moveList(let id, let index):
+            return try moveList(id, to: index)
         }
     }
 
@@ -139,6 +138,38 @@ struct BoardEditor {
         target.text = newText
         target.imageFileName = imageFileName
         return inverse
+    }
+
+    /// Moves a card within its list or to another list, renumbering both.
+    private func moveCard(_ id: UUID, toListID: UUID, at index: Int) throws -> BoardOperation {
+        let target = try card(id)
+        let destination = try list(toListID)
+        guard let source = target.list else { throw BoardEditorError.cardNotFound(id) }
+        let sourceCards = source.sortedCards
+        let sourceIndex = sourceCards.firstIndex { $0.id == id } ?? sourceCards.count
+        var remainingSource = sourceCards.filter { $0.id != id }
+        if source.id == destination.id {
+            remainingSource.insert(target, at: min(max(index, 0), remainingSource.count))
+            Self.renumber(remainingSource)
+        } else {
+            var destinationCards = destination.sortedCards
+            destinationCards.insert(target, at: min(max(index, 0), destinationCards.count))
+            target.list = destination
+            Self.renumber(remainingSource)
+            Self.renumber(destinationCards)
+        }
+        return .moveCard(id: id, toListID: source.id, at: sourceIndex)
+    }
+
+    /// Moves a list to a new place among the board's lists.
+    private func moveList(_ id: UUID, to index: Int) throws -> BoardOperation {
+        let target = try list(id)
+        let ordered = board.sortedLists
+        let oldIndex = ordered.firstIndex { $0.id == id } ?? ordered.count
+        var reordered = ordered.filter { $0.id != id }
+        reordered.insert(target, at: min(max(index, 0), reordered.count))
+        Self.renumber(reordered)
+        return .moveList(id: id, to: oldIndex)
     }
 
     // MARK: - Lookup and helpers

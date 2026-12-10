@@ -7,7 +7,7 @@ Do one task at a time. Tick it only after its verification passes (for a failing
 | M0 | Project setup (Xcode project, git, targets) | Done (2026-12-10); tests pass |
 | M1 | Models, persistence and board library | Done (2026-12-10); tests pass; M1.3 gallery UI awaits your visual check |
 | M2 | Lists and cards (text, links, images) | Done (2026-12-10); tests pass; M2.4 board UI awaits your visual check |
-| M3 | Drag and drop | Not started |
+| M3 | Drag and drop | In progress (M3.3 open); tests pass; awaits your hands-on drag check |
 | M4 | Undo and keyboard | Not started |
 | M5 | To Do mode with collapsible Done | Not started |
 | M6 | Palettes | Not started |
@@ -48,12 +48,12 @@ Next: M3, T3.1.
 
 ## M3: Drag and drop
 
-* [ ] T3.1 (R14, R17, R18): failing tests in `QuadroTests/CardOrderingTests.swift`. Verify: fails as expected
-* [ ] M3.1 (R14, R17, R18): implement `CardOrdering` and `DragController`. Verify: `-only-testing:QuadroTests/CardOrderingTests`
-* [ ] T3.2 (R14–R18): failing UI tests in `QuadroUITests/DragTests.swift`. Verify: fails as expected
-* [ ] M3.2 (R14, R16): card and list drag, placeholder, auto-scroll. Verify: `-only-testing:QuadroUITests/DragTests`
-* [ ] M3.3 (R15): measure 500-card board with Instruments; decide on `NSCollectionView` (Open Question 4). Verify: Animation Hitches report
-* [ ] M3.4: milestone review and commit. Verify: full test suite
+* [x] T3.1 (R14, R17, R18): failing tests in `QuadroTests/CardOrderingTests.swift`. Verify: fails as expected
+* [x] M3.1 (R14, R17, R18): implement `CardOrdering` and `DragController`. Verify: `-only-testing:QuadroTests/CardOrderingTests`
+* [~] T3.2 (R14–R18): failing UI tests in `QuadroUITests/DragTests.swift`. Verify: fails as expected (card and list drag covered; Esc cancel, drop outside and edge auto-scroll cannot be driven by XCUITest, so they need your hands-on check)
+* [x] M3.2 (R14, R16): card and list drag, placeholder, auto-scroll. Verify: `-only-testing:QuadroUITests/DragTests`
+* [ ] M3.3 (R15): measure 500-card board with Instruments; decide on `NSCollectionView` (Open Question 4). Verify: Animation Hitches report (NOT done: needs Instruments and your Mac; judge the feel by hand first)
+* [x] M3.4: milestone review and commit. Verify: full test suite
 
 ## M4: Undo and keyboard
 

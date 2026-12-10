@@ -4,8 +4,7 @@ import Foundation
 enum LinkDetector {
     private static let allowedSchemes: Set<String> = ["http", "https"]
 
-    // Immutable after creation; `NSDataDetector` matching is safe to call from any thread.
-    nonisolated(unsafe) private static let detector: NSDataDetector = {
+    private static let detector: NSDataDetector = {
         do {
             return try NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
         } catch {

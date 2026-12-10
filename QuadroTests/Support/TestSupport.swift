@@ -9,9 +9,15 @@ struct TestEnvironment {
     let store: BoardStore
     let clock: TestClock
 
+    /// A `ModelContext` does not keep its container alive, and tests often drop the environment
+    /// after taking the board or editor. Keeping every container until the process ends avoids
+    /// "model instance was destroyed" crashes.
+    private static var retainedContainers: [ModelContainer] = []
+
     init(now: Date = Date(timeIntervalSince1970: 1_800_000_000)) throws {
         let clock = TestClock(now: now)
         let container = try QuadroSchema.makeContainer(location: .inMemory)
+        Self.retainedContainers.append(container)
         self.container = container
         self.clock = clock
         self.store = BoardStore(context: container.mainContext, clock: { clock.now })

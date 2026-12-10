@@ -11,22 +11,26 @@ struct ListColumnView: View {
     @State private var isAddingCard = false
     @State private var newCardText = ""
     @State private var confirmsDelete = false
+    @State private var cardFrames: [UUID: CGRect] = [:]
+    @State private var cardScroll = ScrollPosition()
     @FocusState private var titleFocused: Bool
     @FocusState private var composerFocused: Bool
+    @Environment(DragController.self) private var controller
 
     static let width: CGFloat = 280
+    /// Space below each card; part of the card's slot so the placeholder can match it exactly.
+    private static let cardGap: CGFloat = 8
+    private var contentSpace: String { "cards-\(list.id.uuidString)" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             header
             ScrollView {
-                LazyVStack(spacing: 8) {
-                    ForEach(list.sortedCards) { card in
-                        CardView(card: card, editor: editor, report: report)
-                    }
-                }
+                cardStack
             }
+            .scrollPosition($cardScroll)
             .scrollIndicators(.hidden)
+            .dragAutoScroll(axis: .vertical, isActive: isCardDragActive, controller: controller, position: $cardScroll)
             footer
         }
         .padding(10)
@@ -48,6 +52,18 @@ struct ListColumnView: View {
     // MARK: - Header
 
     @ViewBuilder private var header: some View {
+        headerContent
+            .onDrag {
+                controller.begin(.list(list.id), size: CGSize(width: Self.width + BoardView.columnGap, height: 0))
+                controller.startWatchingMouse()
+                return NSItemProvider.list(list.id)
+            } preview: {
+                Text(list.title).font(.headline).padding(10)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+            }
+    }
+
+    @ViewBuilder private var headerContent: some View {
         HStack {
             if editingListID == list.id {
                 TextField("List title", text: $titleText)
@@ -143,5 +159,131 @@ struct ListColumnView: View {
     private func stopAddingCard() {
         isAddingCard = false
         newCardText = ""
+    }
+}
+
+// MARK: - Cards and drag
+
+extension ListColumnView {
+    private enum Row: Identifiable {
+        case card(Card)
+        case placeholder
+
+        var id: String {
+            switch self {
+            case .card(let card): card.id.uuidString
+            case .placeholder: "placeholder"
+            }
+        }
+    }
+
+    /// True while a card is dragged, so this list may scroll toward its edges.
+    private var isCardDragActive: Bool {
+        if case .card = controller.item { return true }
+        return false
+    }
+
+    /// The index at which the placeholder shows in this list, among the cards that are not dragged.
+    private var placeholderIndex: Int? {
+        guard let target = controller.cardTarget, target.listID == list.id else { return nil }
+        return target.index
+    }
+
+    private var cardsExcludingDragged: [Card] {
+        list.sortedCards.filter { !controller.isDragging(card: $0.id) }
+    }
+
+    /// Every card in order, with the placeholder inserted where the dragged card would land.
+    /// The dragged card keeps its place in the list (collapsed) so its drag source stays alive.
+    private var rows: [Row] {
+        var result: [Row] = []
+        var shown = 0
+        for card in list.sortedCards {
+            if controller.isDragging(card: card.id) {
+                result.append(.card(card))
+                continue
+            }
+            if placeholderIndex == shown { result.append(.placeholder) }
+            result.append(.card(card))
+            shown += 1
+        }
+        if let index = placeholderIndex, index >= shown { result.append(.placeholder) }
+        return result
+    }
+
+    private var cardStack: some View {
+        VStack(spacing: 0) {
+            ForEach(rows) { row in
+                switch row {
+                case .card(let card):
+                    cardSlot(card)
+                case .placeholder:
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                        .frame(height: max(24, controller.draggedSize.height - Self.cardGap))
+                        .padding(.bottom, Self.cardGap)
+                        .transition(.opacity)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .containerRelativeFrame(.vertical, alignment: .top)
+        .animation(.snappy(duration: 0.18), value: controller.cardTarget)
+        .coordinateSpace(.named(contentSpace))
+        .onDrop(of: [.cardDrag], delegate: CardDropDelegate(
+            listID: list.id,
+            controller: controller,
+            insertionIndex: { insertionIndex(at: $0) },
+            apply: { operation in perform(operation) }))
+    }
+
+    private func cardSlot(_ card: Card) -> some View {
+        let isDragged = controller.isDragging(card: card.id)
+        let space = contentSpace
+        return CardView(card: card, editor: editor, report: report)
+            .padding(.bottom, Self.cardGap)
+            .frame(height: isDragged ? 0 : nil, alignment: .top)
+            .clipped()
+            .opacity(isDragged ? 0 : 1)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { cardFrames[card.id] = $0 }
+            .onDrag {
+                let size = cardFrames[card.id]?.size ?? CGSize(width: Self.width, height: 48)
+                controller.begin(.card(card.id), size: size)
+                controller.startWatchingMouse()
+                return NSItemProvider.card(card.id)
+            } preview: {
+                CardDragPreview(card: card)
+            }
+    }
+
+    /// Where the dragged card would be inserted among this list's other cards for a pointer position.
+    private func insertionIndex(at point: CGPoint) -> Int {
+        let frames = cardsExcludingDragged.compactMap { cardFrames[$0.id] }
+        let midpoints = CardOrdering.midpoints(
+            of: frames, axis: .vertical,
+            placeholderIndex: placeholderIndex, placeholderSize: controller.draggedSize.height)
+        return CardOrdering.insertionIndex(pointer: point.y, midpoints: midpoints)
+    }
+
+    private func perform(_ operation: BoardOperation) {
+        do {
+            try editor.apply(operation)
+        } catch {
+            report(error)
+        }
+    }
+}
+
+/// The picture that follows the pointer while a card is dragged.
+private struct CardDragPreview: View {
+    let card: Card
+
+    var body: some View {
+        Text(card.text.isEmpty ? "Image" : card.text)
+            .lineLimit(4)
+            .padding(10)
+            .frame(width: ListColumnView.width - 20, alignment: .leading)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
     }
 }

@@ -10,8 +10,13 @@
 - 2026-12-09: board type (Kanban or To Do) is fixed at creation.
 
 ## Lessons learned
+- 2026-12-10: SwiftData `ModelContext.rollback()` invalidates live model objects (crash "instance was destroyed"); operations validate before mutating instead.
+- 2026-12-10: a `ModelContext` does not keep its `ModelContainer` alive; tests keep containers in `TestEnvironment.retainedContainers`.
+- 2026-12-10: XCUITest drags on macOS need `click(forDuration:thenDragTo:)` (not `press`); its synthetic events do not set `NSEvent.pressedMouseButtons`, so `-QuadroUITesting` turns the drag mouse-watcher off.
 
 ## Gotchas
+- Card image files are not deleted when a card or image is removed (undo may restore them); orphan cleanup is not built yet.
+- Drag end is not reported by SwiftUI for drops outside a target; `DragController` polls the mouse button to clean up (spec R17, R18).
 - `xcodebuild` fails with the default xcode-select; see Specifics.
 
 ## Paths to avoid
