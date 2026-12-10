@@ -17,6 +17,8 @@ final class Board {
     var isDoneCollapsed: Bool = false
     /// Raw value of `Palette`; `nil` follows the Mac's appearance. Read it through `palette`.
     var paletteRaw: String?
+    /// File name of the board's background picture in the `BackgroundImageService`, if it has one.
+    var backgroundImageFileName: String?
     @Relationship(deleteRule: .cascade, inverse: \BoardList.board) var lists: [BoardList] = []
 
     init(id: UUID = UUID(), name: String, mode: BoardMode = .freeLists, now: Date = Date()) {

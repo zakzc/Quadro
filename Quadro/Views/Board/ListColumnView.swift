@@ -20,6 +20,7 @@ struct ListColumnView: View {
     @Environment(DragController.self) private var controller
     @Environment(BoardInteraction.self) private var interaction
     @Environment(\.boardPalette) private var palette
+    @Environment(\.boardHasImage) private var hasImage
 
     static let width: CGFloat = 280
     /// Narrowest a fixed list gets when it shares the board's width.
@@ -44,7 +45,7 @@ struct ListColumnView: View {
         .padding(10)
         .frame(minWidth: isFixed ? Self.minFlexibleWidth : Self.width, maxWidth: isFixed ? .infinity : Self.width)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color(hex: palette.listHex), in: RoundedRectangle(cornerRadius: 12))
+        .background(palette.listSurface(overImage: hasImage), in: RoundedRectangle(cornerRadius: 12))
         .confirmationDialog(
             "Delete \"\(list.title)\" and its \(list.cards.count) cards?",
             isPresented: $confirmsDelete, titleVisibility: .visible

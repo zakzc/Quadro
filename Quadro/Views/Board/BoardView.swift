@@ -1,3 +1,4 @@
+import AppKit
 import SwiftData
 import SwiftUI
 
@@ -11,6 +12,8 @@ struct BoardView: View {
     @Environment(\.colorScheme) private var systemScheme
     @Environment(\.undoManager) private var undoManager
     @State private var interaction = BoardInteraction()
+    @State private var backgroundImage: NSImage?
+    @State private var showsBackgroundPicker = false
     @State private var editingListID: UUID?
     @State private var errorMessage: String?
     @State private var controller = DragController()
@@ -39,7 +42,20 @@ struct BoardView: View {
             }
         }
         .foregroundStyle(Color(hex: palette.cardTextHex))
-        .background(Color(hex: palette.backgroundHex))
+        .background { backgroundView }
+        .environment(\.boardHasImage, backgroundImage != nil)
+        .task(id: board.backgroundImageFileName) { await loadBackground() }
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let url = urls.first else { return false }
+            setBackground(from: url)
+            return true
+        }
+        .fileImporter(isPresented: $showsBackgroundPicker, allowedContentTypes: BackgroundImageService.supportedTypes) { result in
+            switch result {
+            case .success(let url): setBackground(from: url)
+            case .failure(let error): report(error)
+            }
+        }
         .environment(\.colorScheme, palette.isDark ? .dark : .light)
         .environment(\.boardPalette, palette)
         .environment(controller)
@@ -101,6 +117,63 @@ struct BoardView: View {
         .animation(.snappy(duration: 0.25), value: board.isDoneCollapsed)
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    // MARK: - Background
+
+    @ViewBuilder private var backgroundView: some View {
+        ZStack {
+            Color(hex: palette.backgroundHex)
+            if let backgroundImage {
+                Image(nsImage: backgroundImage)
+                    .resizable()
+                    .scaledToFill()
+                    .accessibilityHidden(true)
+            }
+        }
+        .clipped()
+        .ignoresSafeArea()
+    }
+
+    /// Picking a palette replaces any background picture and deletes its stored copy (spec R28).
+    private func choosePalette(_ palette: Palette?) {
+        if board.backgroundImageFileName != nil { setBackgroundImage(nil) }
+        perform(.setPalette(palette))
+    }
+
+    /// Copies the picked or dropped file into the library and shows it; a rejected file leaves the background as it was.
+    private func setBackground(from url: URL) {
+        let service = BackgroundImageService.standard
+        do {
+            let fileName = try service.add(contentsOf: url)
+            do {
+                try library.store.setBackgroundImage(board, fileName: fileName, service: service)
+            } catch {
+                service.remove(fileName: fileName)
+                throw error
+            }
+        } catch {
+            report(error)
+        }
+    }
+
+    private func setBackgroundImage(_ fileName: String?) {
+        do {
+            try library.store.setBackgroundImage(board, fileName: fileName, service: .standard)
+        } catch {
+            report(error)
+        }
+    }
+
+    private func loadBackground() async {
+        guard let fileName = board.backgroundImageFileName else {
+            backgroundImage = nil
+            return
+        }
+        let url = BackgroundImageService.standard.url(for: fileName)
+        let image = await Task.detached { NSImage(contentsOf: url) }.value
+        if image == nil { report(BackgroundImageError.image(.unreadable(name: fileName))) }
+        backgroundImage = image
     }
 
     private func setDoneCollapsed(_ isCollapsed: Bool) {
@@ -184,7 +257,10 @@ struct BoardView: View {
             Button("Boards", systemImage: "chevron.left", action: close)
             Text(board.name).font(.title2.bold())
             Spacer()
-            PalettePicker(current: board.palette) { perform(.setPalette($0)) }
+            PalettePicker(
+                current: board.palette, hasImage: board.backgroundImageFileName != nil,
+                choose: choosePalette, chooseImage: { showsBackgroundPicker = true },
+                removeImage: { setBackgroundImage(nil) })
         }
         .padding(12)
     }
@@ -196,7 +272,7 @@ struct BoardView: View {
                 .padding(12)
         }
         .buttonStyle(.plain)
-        .background(Color(hex: palette.listHex), in: RoundedRectangle(cornerRadius: 12))
+        .background(palette.listSurface(overImage: backgroundImage != nil), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func addList() {

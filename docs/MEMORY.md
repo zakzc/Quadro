@@ -25,3 +25,5 @@
 - (2026-12-10) `onKeyPress` on an ancestor also sees Return/Delete typed in a child TextField, so board-level key handling stole Return from the card composer. Card commands live on the focused `CardView` and ignore keys while editing.
 - (2026-12-10) Undo lives in `BoardEditor.apply` (it registers each inverse with the window's `UndoManager`, target = the `Board`). Tests need `groupsByEvent = false` and an explicit undo group per step; registering outside a group crashes.
 - (2026-12-10) XCUITest: `typeText` drops characters right after a focus change (wait ~0.7 s) and `\n` does not submit a field; use `typeKey(.return, …)`.
+- (2026-12-10) Backgrounds live in `Application Support/Quadro/Backgrounds`, re-encoded (PNG stays PNG, JPEG/HEIC become JPEG) and downscaled to 3840 px. Palette pick deletes the picture, so undoing a palette change restores the palette only, not the picture.
+- (2026-12-10) To Do boards reject list operations in `BoardEditor` (`fixedLists`), not only in the UI.

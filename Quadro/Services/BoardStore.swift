@@ -66,6 +66,15 @@ final class BoardStore {
         try save(operation: "change the favorite of \"\(board.name)\"")
     }
 
+    /// Sets or removes the board's background picture and deletes the copy it replaces (spec R28).
+    func setBackgroundImage(_ board: Board, fileName: String?, service: BackgroundImageService) throws {
+        let previous = board.backgroundImageFileName
+        board.backgroundImageFileName = fileName
+        board.updatedAt = clock()
+        try save(operation: "change the background of \"\(board.name)\"")
+        if let previous, previous != fileName { service.remove(fileName: previous) }
+    }
+
     /// Copies a board with its lists and cards; the copy keeps the type and is not a favorite.
     @discardableResult
     func duplicate(_ board: Board) throws -> Board {

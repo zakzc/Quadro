@@ -41,15 +41,7 @@ struct ImageStore {
     /// Validates `data` as a supported image and stores a copy; returns the stored file name.
     func add(data: Data, originalName: String?) throws -> String {
         let name = originalName ?? "image"
-        guard data.count <= Self.maxBytes else { throw ImageStoreError.tooLarge(name: name, bytes: data.count) }
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let typeIdentifier = CGImageSourceGetType(source),
-              let type = UTType(typeIdentifier as String),
-              Self.supportedTypes.contains(where: { type.conforms(to: $0) })
-        else { throw ImageStoreError.unsupportedFormat(name: name) }
-        guard CGImageSourceCreateImageAtIndex(source, 0, nil) != nil else {
-            throw ImageStoreError.unreadable(name: name)
-        }
+        let (_, type) = try Self.validate(data: data, name: name, allowing: Self.supportedTypes)
         let fileName = UUID().uuidString + "." + (type.preferredFilenameExtension ?? "img")
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -58,6 +50,21 @@ struct ImageStore {
             throw ImageStoreError.writeFailed(name: name, reason: error.localizedDescription)
         }
         return fileName
+    }
+
+    /// Checks that `data` is small enough and decodes as one of `allowed`; returns its source and type.
+    /// Shared with `BackgroundImageService`.
+    static func validate(data: Data, name: String, allowing allowed: [UTType]) throws -> (CGImageSource, UTType) {
+        guard data.count <= maxBytes else { throw ImageStoreError.tooLarge(name: name, bytes: data.count) }
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let typeIdentifier = CGImageSourceGetType(source),
+              let type = UTType(typeIdentifier as String),
+              allowed.contains(where: { type.conforms(to: $0) })
+        else { throw ImageStoreError.unsupportedFormat(name: name) }
+        guard CGImageSourceCreateImageAtIndex(source, 0, nil) != nil else {
+            throw ImageStoreError.unreadable(name: name)
+        }
+        return (source, type)
     }
 
     /// Reads a file the user picked or dropped (it may need security-scoped access) and adds it.

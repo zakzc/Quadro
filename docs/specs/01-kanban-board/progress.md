@@ -11,13 +11,13 @@ Do one task at a time. Tick it only after its verification passes (for a failing
 | M4 | Undo and keyboard | Done (2026-12-10); tests pass |
 | M5 | To Do mode with collapsible Done | Done (2026-12-10); tests pass; awaits your visual check |
 | M6 | Palettes | Done (2026-12-10); tests pass; colors await your visual check |
-| M7 | Local image backgrounds | Not started |
+| M7 | Local image backgrounds | Done (2026-12-10); tests pass; picker, drop and translucent lists await your visual check |
 | M8 | Accessibility and polish | Not started |
 | M9 | Release script and final review | Not started |
 | M10 | Card details | Not started |
 | M11 | Board tools | Not started |
 
-Next: M3, T3.1.
+Next: M8, M8.1 (after your feedback on M3–M7; M3.3 performance check still open).
 
 ## M0: Project setup
 
@@ -80,10 +80,10 @@ Next: M3, T3.1.
 
 ## M7: Local image backgrounds
 
-* [ ] T7.1 (R25–R28): failing tests in `QuadroTests/BackgroundImageServiceTests.swift`. Verify: fails as expected
-* [ ] M7.1 (R26, R27): implement `BackgroundImageService` (validate, downscale, copy). Verify: `-only-testing:QuadroTests/BackgroundImageServiceTests`
-* [ ] M7.2 (R25, R28): `BackgroundImagePicker`, drop on board, legibility surfaces, removal. Verify: `-only-testing:QuadroTests/BackgroundImageServiceTests` plus manual check
-* [ ] M7.3: milestone review and commit. Verify: full test suite
+* [x] T7.1 (R25–R28): failing tests in `QuadroTests/BackgroundImageServiceTests.swift`. Verify: fails as expected
+* [x] M7.1 (R26, R27): implement `BackgroundImageService` (validate, downscale, copy). Verify: `-only-testing:QuadroTests/BackgroundImageServiceTests`
+* [x] M7.2 (R25, R28): `BackgroundImagePicker`, drop on board, legibility surfaces, removal. Verify: `-only-testing:QuadroTests/BackgroundImageServiceTests` plus manual check
+* [x] M7.3: milestone review and commit. Verify: full test suite
 
 ## M8: Accessibility and polish
 
