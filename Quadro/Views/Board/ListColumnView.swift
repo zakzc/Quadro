@@ -13,6 +13,8 @@ struct ListColumnView: View {
     @State private var isAddingCard = false
     @State private var newCardText = ""
     @State private var confirmsDelete = false
+    @State private var showsLimitAlert = false
+    @State private var limitText = ""
     @State private var cardFrames: [UUID: CGRect] = [:]
     @State private var cardScroll = ScrollPosition()
     @FocusState private var titleFocused: Bool
@@ -61,6 +63,13 @@ struct ListColumnView: View {
             composerFocused = true
         }
         .accessibilityElement(children: .contain)
+        .alert("Work-in-progress limit", isPresented: $showsLimitAlert) {
+            TextField("Maximum cards", text: $limitText)
+            Button("Set limit", action: commitLimit)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The list is marked when it holds more cards. Adding and dropping are never blocked.")
+        }
         .accessibilityLabel("List \(list.title), \(list.cardCount) cards")
         .accessibilityActions { listActions }
     }
@@ -91,7 +100,9 @@ struct ListColumnView: View {
         HStack {
             if isFixed {
                 Text(list.title).font(.headline)
+                statusBadges
                 Spacer()
+                limitMenu
                 if let collapse {
                     Button(action: collapse) { Image(systemName: "chevron.right.2") }
                         .buttonStyle(.borderless)
@@ -113,9 +124,15 @@ struct ListColumnView: View {
                     .font(.headline)
                     .lineLimit(2)
                     .onTapGesture(count: 2) { editingListID = list.id }
+                statusBadges
                 Spacer()
                 Menu {
                     Button("Rename") { editingListID = list.id }
+                    Button("Collapse") { setCollapsed(true) }
+                    limitButtons
+                    Button("Duplicate list") { run { try editor.duplicateList(list.id) } }
+                    Button("Archive list") { run { try editor.apply(.archiveList(id: list.id)) } }
+                    Divider()
                     Button("Delete list", role: .destructive, action: requestDelete)
                 } label: {
                     Image(systemName: "ellipsis")
@@ -124,6 +141,60 @@ struct ListColumnView: View {
                 .fixedSize()
                 .accessibilityLabel("List actions")
             }
+        }
+    }
+
+    /// The card count and, with a limit, "n/limit" marked with an icon and text when exceeded (spec R39, R46).
+    @ViewBuilder private var statusBadges: some View {
+        Text("\(list.cardCount)")
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+        if let wip = list.wipText {
+            Label(list.isOverWipLimit ? "\(wip) over limit" : wip,
+                  systemImage: list.isOverWipLimit ? "exclamationmark.triangle.fill" : "gauge.with.dots.needle.33percent")
+                .font(.caption)
+                .foregroundStyle(list.isOverWipLimit ? Color.red : Color.secondary)
+        }
+    }
+
+    @ViewBuilder private var limitButtons: some View {
+        Button("Set limit…") {
+            limitText = list.wipLimit.map(String.init) ?? ""
+            showsLimitAlert = true
+        }
+        if list.wipLimit != nil {
+            Button("Remove limit") { run { try editor.apply(.setWipLimit(id: list.id, limit: nil)) } }
+        }
+    }
+
+    /// The limit menu of a fixed list (To Do boards allow limits but no other list changes).
+    private var limitMenu: some View {
+        Menu { limitButtons } label: { Image(systemName: "ellipsis") }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .accessibilityLabel("List actions")
+    }
+
+    private func commitLimit() {
+        let trimmed = limitText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let limit = Int(trimmed), limit >= 1 else {
+            report(BoardEditorError.invalidLimit(Int(trimmed) ?? 0))
+            return
+        }
+        run { try editor.apply(.setWipLimit(id: list.id, limit: limit)) }
+    }
+
+    private func setCollapsed(_ isCollapsed: Bool) {
+        run { try editor.setCollapsed(list, isCollapsed) }
+    }
+
+    /// Runs a change and reports its error instead of ignoring it.
+    private func run(_ change: () throws -> some Any) {
+        do {
+            _ = try change()
+        } catch {
+            report(error)
         }
     }
 
@@ -243,8 +314,16 @@ extension ListColumnView {
         return target.index
     }
 
+    /// The cards that pass the board's search and filters.
+    private var visibleCards: [Card] {
+        let filter = interaction.filter
+        guard filter.isActive else { return list.sortedCards }
+        let now = Date()
+        return list.sortedCards.filter { filter.matches($0, now: now) }
+    }
+
     private var cardsExcludingDragged: [Card] {
-        list.sortedCards.filter { !controller.isDragging(card: $0.id) }
+        visibleCards.filter { !controller.isDragging(card: $0.id) }
     }
 
     /// Every card in order, with the placeholder inserted where the dragged card would land.
@@ -252,7 +331,7 @@ extension ListColumnView {
     private var rows: [Row] {
         var result: [Row] = []
         var shown = 0
-        for card in list.sortedCards {
+        for card in visibleCards {
             if controller.isDragging(card: card.id) {
                 result.append(.card(card))
                 continue
@@ -283,6 +362,11 @@ extension ListColumnView {
         }
         .frame(maxWidth: .infinity)
         .containerRelativeFrame(.vertical, alignment: .top)
+        .overlay(alignment: .top) {
+            if list.cardCount == 0 && controller.cardTarget?.listID != list.id {
+                Text("Add a card").font(.callout).foregroundStyle(.secondary).padding(.top, 8)
+            }
+        }
         .animation(.snappy(duration: 0.18), value: controller.cardTarget)
         .coordinateSpace(.named(contentSpace))
         .onDrop(of: [.cardDrag], delegate: CardDropDelegate(
@@ -292,16 +376,21 @@ extension ListColumnView {
             apply: { operation in perform(operation) }))
     }
 
-    private func cardSlot(_ card: Card) -> some View {
+    /// A card with its drag source. While a search or filter is active the visible cards are not the
+    /// whole list, so dragging is off.
+    @ViewBuilder private func cardSlot(_ card: Card) -> some View {
         let isDragged = controller.isDragging(card: card.id)
         let space = contentSpace
-        return CardView(card: card, editor: editor, report: report)
+        let slot = CardView(card: card, editor: editor, report: report)
             .padding(.bottom, Self.cardGap)
             .frame(height: isDragged ? 0 : nil, alignment: .top)
             .clipped()
             .opacity(isDragged ? 0 : 1)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { cardFrames[card.id] = $0 }
-            .onDrag {
+        if interaction.filter.isActive {
+            slot
+        } else {
+            slot.onDrag {
                 let size = cardFrames[card.id]?.size ?? CGSize(width: Self.width, height: 48)
                 controller.begin(.card(card.id), size: size)
                 controller.startWatchingMouse()
@@ -309,6 +398,7 @@ extension ListColumnView {
             } preview: {
                 CardDragPreview(card: card)
             }
+        }
     }
 
     /// Where the dragged card would be inserted among this list's other cards for a pointer position.

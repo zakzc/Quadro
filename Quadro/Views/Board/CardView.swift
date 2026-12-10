@@ -139,6 +139,8 @@ struct CardView: View {
         if card.imageFileName != nil {
             Button("Remove image") { apply(.editCard(id: card.id, text: card.text, imageFileName: nil)) }
         }
+        Button("Duplicate") { run { try editor.duplicateCard(card.id) } }
+        Button("Archive") { apply(.archiveCard(id: card.id)) }
         Divider()
         Button("Delete card", role: .destructive) { apply(.removeCard(id: card.id)) }
     }
@@ -190,6 +192,14 @@ struct CardView: View {
         do {
             let fileName = try store()
             try editor.apply(.editCard(id: card.id, text: card.text, imageFileName: fileName))
+        } catch {
+            report(error)
+        }
+    }
+
+    private func run(_ change: () throws -> some Any) {
+        do {
+            _ = try change()
         } catch {
             report(error)
         }

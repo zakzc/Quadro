@@ -14,6 +14,7 @@ struct QuadroApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) { NewCardCommand() }
+            CommandGroup(after: .textEditing) { FindCardsCommand() }
         }
     }
 
@@ -35,5 +36,16 @@ private struct NewCardCommand: View {
         Button("New Card") { newCard?() }
             .keyboardShortcut("n")
             .disabled(newCard == nil)
+    }
+}
+
+/// The "Find Cards" menu item (⌘F); it focuses the board's search field.
+private struct FindCardsCommand: View {
+    @FocusedValue(\.findAction) private var find
+
+    var body: some View {
+        Button("Find Cards") { find?() }
+            .keyboardShortcut("f")
+            .disabled(find == nil)
     }
 }

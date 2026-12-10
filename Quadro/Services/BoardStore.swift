@@ -32,10 +32,10 @@ final class BoardStore {
 
     /// Creates and saves a board; a blank name becomes the default name.
     @discardableResult
-    func createBoard(name: String? = nil, mode: BoardMode = .freeLists) throws -> Board {
+    func createBoard(name: String? = nil, mode: BoardMode = .freeLists, listsFromMode: Bool = true) throws -> Board {
         let board = Board(name: Self.cleaned(name) ?? Self.defaultBoardName, mode: mode, now: clock())
         context.insert(board)
-        if mode == .todo {
+        if mode == .todo, listsFromMode {
             for (index, kind) in BoardMode.todoListKinds.enumerated() {
                 let list = BoardList(title: kind.defaultTitle, position: index, kind: kind)
                 list.board = board
@@ -44,6 +44,45 @@ final class BoardStore {
         }
         try save(operation: "create the board")
         return board
+    }
+
+    // MARK: - Used by `BoardImporter`
+
+    /// Adds labels to `board`; returns them by the key they had in the file.
+    func insertLabels(_ labels: [(key: String, name: String, color: String)], into board: Board) -> [String: BoardLabel] {
+        var result: [String: BoardLabel] = [:]
+        for entry in labels {
+            let label = BoardLabel(name: entry.name, colorName: TagColor(rawValue: entry.color) != nil ? entry.color : TagColor.blue.rawValue)
+            context.insert(label)
+            label.board = board
+            result[entry.key] = label
+        }
+        return result
+    }
+
+    func insert(_ list: BoardList, into board: Board) {
+        context.insert(list)
+        list.board = board
+    }
+
+    /// Adds a card from an exported entry to `list`.
+    func insert(_ entry: BoardFile.CardEntry, imageFileName: String?, position: Int, into list: BoardList, labels: [String: BoardLabel]) {
+        let text = entry.text.isEmpty && imageFileName == nil && entry.image != nil ? "Missing image: \(entry.image ?? "")" : entry.text
+        let card = Card(text: text, position: position, now: clock())
+        card.imageFileName = imageFileName
+        card.notes = entry.notes
+        card.dueDate = entry.dueDate
+        card.isCover = entry.isCover
+        card.colorName = entry.color.flatMap { TagColor(rawValue: $0) != nil ? $0 : nil }
+        card.isArchived = entry.isArchived
+        context.insert(card)
+        card.list = list
+        card.labels = entry.labels.compactMap { labels[$0] }
+        for (index, line) in entry.checklist.enumerated() where !line.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let item = ChecklistItem(text: line.text, isDone: line.isDone, position: index)
+            context.insert(item)
+            item.card = card
+        }
     }
 
     /// Collapses or expands the Done list of a To Do board; the choice is kept per board.

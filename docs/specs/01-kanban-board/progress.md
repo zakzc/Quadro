@@ -15,9 +15,9 @@ Do one task at a time. Tick it only after its verification passes (for a failing
 | M8 | Accessibility and polish | In progress (M8.2 open); tests pass; awaits your VoiceOver and performance check |
 | M9 | Release script and final review | Done (2026-12-10); `dist/Quadro.dmg` built, not installed |
 | M10 | Card details | Done (2026-12-10); tests pass; panel, chips, colors and gray Done cards await your visual check |
-| M11 | Board tools | Not started |
+| M11 | Board tools | Done (2026-12-10); tests pass; search, limits, archive and import/export await your visual check |
 
-Next: M8.2 (needs Instruments on your Mac), then M10 (after your feedback on M3–M7; M3.3 performance check still open).
+Next: M8.2 and M3.3 (need Instruments on your Mac); all other milestones are built (after your feedback on M3–M7; M3.3 performance check still open).
 
 ## M0: Project setup
 
@@ -107,12 +107,12 @@ Next: M8.2 (needs Instruments on your Mac), then M10 (after your feedback on M3�
 
 ## M11: Board tools
 
-* [ ] T11.1 (R38, R45): failing tests in `QuadroTests/SearchFilterTests.swift`. Verify: fails as expected
-* [ ] M11.1 (R38, R45): implement search, filters, empty states (`SearchFilterBar`). Verify: `-only-testing:QuadroTests/SearchFilterTests`
-* [ ] T11.2 (R39, R41, R46): failing tests in `QuadroTests/ListLimitsTests.swift`. Verify: fails as expected
-* [ ] M11.2 (R39, R41, R46): WIP limit, list collapse, counts. Verify: `-only-testing:QuadroTests/ListLimitsTests`
-* [ ] T11.3 (R40, R42): failing tests in `QuadroTests/ArchiveDuplicateTests.swift`. Verify: fails as expected
-* [ ] M11.3 (R40, R42): archive view, duplicate card/list. Verify: `-only-testing:QuadroTests/ArchiveDuplicateTests`
-* [ ] T11.4 (R43, R44): failing tests in `QuadroTests/BoardExportImportTests.swift`. Verify: fails as expected
-* [ ] M11.4 (R43, R44): `BoardExporter`, `BoardImporter`, versioned JSON. Verify: `-only-testing:QuadroTests/BoardExportImportTests`
-* [ ] M11.5: milestone review and commit. Verify: full test suite
+* [x] T11.1 (R38, R45): failing tests in `QuadroTests/SearchFilterTests.swift`. Verify: fails as expected
+* [x] M11.1 (R38, R45): implement search, filters, empty states (`SearchFilterBar`). Verify: `-only-testing:QuadroTests/SearchFilterTests`
+* [x] T11.2 (R39, R41, R46): failing tests in `QuadroTests/ListLimitsTests.swift`. Verify: fails as expected
+* [x] M11.2 (R39, R41, R46): WIP limit, list collapse, counts. Verify: `-only-testing:QuadroTests/ListLimitsTests`
+* [x] T11.3 (R40, R42): failing tests in `QuadroTests/ArchiveDuplicateTests.swift`. Verify: fails as expected
+* [x] M11.3 (R40, R42): archive view, duplicate card/list. Verify: `-only-testing:QuadroTests/ArchiveDuplicateTests`
+* [x] T11.4 (R43, R44): failing tests in `QuadroTests/BoardExportImportTests.swift`. Verify: fails as expected
+* [x] M11.4 (R43, R44): `BoardExporter`, `BoardImporter`, versioned JSON. Verify: `-only-testing:QuadroTests/BoardExportImportTests`
+* [x] M11.5: milestone review and commit. Verify: full test suite

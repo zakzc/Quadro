@@ -14,6 +14,8 @@ struct BoardView: View {
     @State private var interaction = BoardInteraction()
     @State private var backgroundImage: NSImage?
     @State private var showsBackgroundPicker = false
+    @State private var showsArchive = false
+    @FocusState private var searchFocused: Bool
     @State private var editingListID: UUID?
     @State private var errorMessage: String?
     @State private var controller = DragController()
@@ -69,6 +71,17 @@ struct BoardView: View {
         .environment(controller)
         .environment(interaction)
         .focusedSceneValue(\.newCardAction, newCard)
+        .focusedSceneValue(\.findAction, { searchFocused = true })
+        .sheet(isPresented: $showsArchive) {
+            ArchiveView(board: board, editor: editor, report: report) { showsArchive = false }
+        }
+        .overlay {
+            if interaction.filter.isActive && interaction.filter.matchCount(in: board, now: Date()) == 0 {
+                Text("No matching cards")
+                    .font(.title3).foregroundStyle(.secondary)
+                    .padding(16).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+            }
+        }
         .onDisappear { undoManager?.removeAllActions() }
         .alert("Something went wrong", isPresented: errorBinding) {
             Button("OK") { errorMessage = nil }
@@ -189,6 +202,14 @@ struct BoardView: View {
         backgroundImage = image
     }
 
+    private func expand(_ list: BoardList) {
+        do {
+            try editor.setCollapsed(list, false)
+        } catch {
+            report(error)
+        }
+    }
+
     private func setDoneCollapsed(_ isCollapsed: Bool) {
         do {
             try library.store.setDoneCollapsed(board, isCollapsed)
@@ -231,7 +252,13 @@ struct BoardView: View {
     private func columnSlot(_ list: BoardList) -> some View {
         let isDragged = controller.isDragging(list: list.id)
         let space = Self.boardSpace
-        return ListColumnView(list: list, editor: editor, editingListID: $editingListID, report: report)
+        return Group {
+            if list.isCollapsed {
+                DoneStripView(list: list, expand: { expand(list) }, apply: perform)
+            } else {
+                ListColumnView(list: list, editor: editor, editingListID: $editingListID, report: report)
+            }
+        }
             .padding(.trailing, Self.columnGap)
             .frame(width: isDragged ? 0 : nil, alignment: .leading)
             .clipped()
@@ -266,16 +293,103 @@ struct BoardView: View {
     }
 
     private var header: some View {
-        HStack {
-            Button("Boards", systemImage: "chevron.left", action: close)
-            Text(board.name).font(.title2.bold())
-            Spacer()
-            PalettePicker(
-                current: board.palette, hasImage: board.backgroundImageFileName != nil,
-                choose: choosePalette, chooseImage: { showsBackgroundPicker = true },
-                removeImage: { setBackgroundImage(nil) })
+        let now = Date()
+        let stats = BoardStats(board: board, now: now)
+        return VStack(spacing: 6) {
+            HStack {
+                Button("Boards", systemImage: "chevron.left", action: close)
+                Text(board.name).font(.title2.bold())
+                Spacer()
+                searchField
+                filterMenu
+                PalettePicker(
+                    current: board.palette, hasImage: board.backgroundImageFileName != nil,
+                    choose: choosePalette, chooseImage: { showsBackgroundPicker = true },
+                    removeImage: { setBackgroundImage(nil) })
+                Button("Archive", systemImage: "archivebox") { showsArchive = true }
+                    .labelStyle(.iconOnly)
+                    .help("Archive")
+                Button("Export board", systemImage: "square.and.arrow.up", action: exportBoard)
+                    .labelStyle(.iconOnly)
+                    .help("Export board")
+            }
+            HStack(spacing: 12) {
+                Text("\(stats.total) cards")
+                if stats.overdue > 0 {
+                    Label("\(stats.overdue) overdue", systemImage: "exclamationmark.triangle.fill")
+                }
+                Text("\(stats.archived) archived")
+                if interaction.filter.isActive {
+                    let count = interaction.filter.matchCount(in: board, now: now)
+                    Text("\(count) \(count == 1 ? "match" : "matches")").bold()
+                }
+                Spacer()
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
         .padding(12)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("Search cards", text: $interaction.filter.query)
+                .textFieldStyle(.plain)
+                .focused($searchFocused)
+                .frame(width: 160)
+                .onExitCommand { interaction.filter.query = ""; searchFocused = false }
+            if !interaction.filter.query.isEmpty {
+                Button("Clear search", systemImage: "xmark.circle.fill") { interaction.filter.query = "" }
+                    .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+    }
+
+    private var filterMenu: some View {
+        Menu("Filter", systemImage: interaction.filter.isActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle") {
+            Section("Due") {
+                ForEach(DueFilter.allCases, id: \.self) { due in
+                    Toggle(due.title, isOn: Binding(
+                        get: { interaction.filter.due == due },
+                        set: { interaction.filter.due = $0 ? due : nil }))
+                }
+            }
+            if !board.labels.isEmpty {
+                Section("Labels") {
+                    ForEach(board.labels.sorted { $0.name < $1.name }, id: \.id) { label in
+                        Toggle(isOn: Binding(
+                            get: { interaction.filter.labelIDs.contains(label.id) },
+                            set: { isOn in
+                                if isOn { interaction.filter.labelIDs.insert(label.id) } else { interaction.filter.labelIDs.remove(label.id) }
+                            })) {
+                            Label(label.name.isEmpty ? label.color.title : label.name, systemImage: label.color.symbol)
+                        }
+                    }
+                }
+            }
+            Divider()
+            Button("Clear filters") { interaction.filter = CardFilter() }.disabled(!interaction.filter.isActive)
+        }
+        .labelStyle(.iconOnly)
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .accessibilityLabel("Filter")
+    }
+
+    /// Asks where to write the export folder and writes it (spec R43).
+    private func exportBoard() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(board.name).quadro"
+        panel.message = "Export \"\(board.name)\" as a folder with board.json and its images."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try BoardExporter(imageStore: ImageStore.standard).export(board, to: url)
+        } catch {
+            report(error)
+        }
     }
 
     private var addListButton: some View {
@@ -305,11 +419,21 @@ struct BoardView: View {
     }
 }
 
+private struct FindActionKey: FocusedValueKey {
+    typealias Value = () -> Void
+}
+
 private struct NewCardActionKey: FocusedValueKey {
     typealias Value = () -> Void
 }
 
 extension FocusedValues {
+    /// Focuses the search field (⌘F).
+    var findAction: (() -> Void)? {
+        get { self[FindActionKey.self] }
+        set { self[FindActionKey.self] = newValue }
+    }
+
     /// Opens a card composer on the open board (⌘N).
     var newCardAction: (() -> Void)? {
         get { self[NewCardActionKey.self] }

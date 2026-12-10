@@ -1,3 +1,4 @@
+import AppKit
 import SwiftData
 import SwiftUI
 
@@ -22,6 +23,9 @@ struct GalleryView: View {
                 ToolbarItem {
                     Button("Recently Deleted", systemImage: "trash") { showsTrash.toggle() }
                         .disabled(trashedBoards.isEmpty)
+                }
+                ToolbarItem {
+                    Button("Import board…", systemImage: "square.and.arrow.down", action: importBoard)
                 }
                 ToolbarItem {
                     newBoardMenu
@@ -99,6 +103,26 @@ struct GalleryView: View {
 
     private func createBoard(mode: BoardMode) {
         perform { open(try library.store.createBoard(mode: mode)) }
+    }
+
+    /// Asks for an exported board folder and creates a new board from it (spec R43, R44).
+    private func importBoard() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.message = "Choose a board folder exported by Quadro (a .quadro folder)."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        perform {
+            let didStart = url.startAccessingSecurityScopedResource()
+            defer { if didStart { url.stopAccessingSecurityScopedResource() } }
+            let result = try BoardImporter(store: library.store, imageStore: .standard).importBoard(from: url)
+            if !result.missingImages.isEmpty {
+                errorMessage = "Imported \"\(result.board.name)\", but these images were missing and were left out: "
+                    + result.missingImages.joined(separator: ", ")
+            }
+            open(result.board)
+        }
     }
 
     private func commitRename() {

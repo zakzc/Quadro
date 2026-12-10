@@ -69,6 +69,50 @@ struct BoardEditor {
         return try card(snapshot.id)
     }
 
+    /// Inserts a copy of a card right after it, with new ids for the card and its checklist lines.
+    @discardableResult
+    func duplicateCard(_ id: UUID) throws -> Card {
+        let original = try card(id)
+        guard let owner = original.list else { throw BoardEditorError.cardNotFound(id) }
+        let index = (owner.sortedCards.firstIndex { $0.id == id } ?? owner.cardCount - 1) + 1
+        let snapshot = Self.freshSnapshot(of: original, now: clock())
+        try apply(.addCard(snapshot, listID: owner.id, at: index))
+        return try card(snapshot.id)
+    }
+
+    /// Inserts a copy of a list ("<title> copy") right after it, with copies of its cards.
+    @discardableResult
+    func duplicateList(_ id: UUID) throws -> BoardList {
+        let original = try list(id)
+        let index = (board.sortedLists.firstIndex { $0.id == id } ?? board.sortedLists.count - 1) + 1
+        let cards = original.sortedCards.map { Self.freshSnapshot(of: $0, now: $0.createdAt) }
+        let snapshot = ListSnapshot(
+            id: UUID(), title: original.title + " copy", kind: original.kind, cards: cards, wipLimit: original.wipLimit)
+        try apply(.addList(snapshot, at: index))
+        return try list(snapshot.id)
+    }
+
+    /// Collapses or expands a list; kept per board. Not an undo step (spec R41).
+    func setCollapsed(_ list: BoardList, _ isCollapsed: Bool) throws {
+        list.isCollapsed = isCollapsed
+        do {
+            try context.save()
+        } catch {
+            throw BoardStoreError(operation: "collapse the list \"\(list.title)\"", underlying: error)
+        }
+    }
+
+    /// A snapshot of `card` with new ids, ready to insert as a copy.
+    private static func freshSnapshot(of card: Card, now: Date) -> CardSnapshot {
+        var snapshot = snapshot(of: card)
+        snapshot = CardSnapshot(id: UUID(), text: snapshot.text, imageFileName: snapshot.imageFileName, createdAt: now,
+                                details: snapshot.details)
+        snapshot.details.checklist = snapshot.details.checklist.map {
+            ChecklistEntry(id: UUID(), text: $0.text, isDone: $0.isDone)
+        }
+        return snapshot
+    }
+
     // MARK: - Performing operations
 
     private func perform(_ operation: BoardOperation) throws -> BoardOperation {

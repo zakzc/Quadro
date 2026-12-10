@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The collapsed Done list of a To Do board: a narrow strip with the title and card count.
+/// A collapsed list (the Done list of a To Do board, or any Kanban list): a narrow strip with the title and card count.
 /// It still accepts dropped cards (spec R20, R21).
 struct DoneStripView: View {
     let list: BoardList
@@ -19,8 +19,8 @@ struct DoneStripView: View {
         VStack(spacing: 10) {
             Button(action: expand) { Image(systemName: "chevron.left.2") }
                 .buttonStyle(.borderless)
-                .help("Expand Done")
-                .accessibilityLabel("Expand Done")
+                .help("Expand \(list.title)")
+                .accessibilityLabel("Expand \(list.title)")
             Text("\(list.cardCount)")
                 .font(.headline.monospacedDigit())
                 .padding(.horizontal, 8).padding(.vertical, 2)

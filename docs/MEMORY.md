@@ -30,3 +30,5 @@
 - (2026-12-10) Archived cards and lists stay in the store but `sortedCards`/`sortedLists` hide them; `archiveCard`/`restoreCard` keep indexes exact for undo. Deleting a list while it holds archived cards loses them on undo.
 - (2026-12-10) Card color is a 28% tint of the palette card surface; `CardDetailTests` checks 4.5:1 contrast for every palette and color. Card details use one `setCardDetails` operation (full replace, exact inverse).
 - (2026-12-10) A SwiftUI card with `accessibilityElement(.combine)` hides its chips from XCUI; chip info is in the card's accessibility value instead.
+- (2026-12-10) Board export is a folder (`Name.quadro/board.json` + `Images/`); the importer follows only plain image file names and re-adds images through `ImageStore`. While a search or filter is active, card dragging is off (visible indexes would not match real ones).
+- (2026-12-10) "Due this week" means from now to seven days ahead, not the calendar week.

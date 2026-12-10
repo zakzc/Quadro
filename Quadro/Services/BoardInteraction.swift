@@ -8,6 +8,8 @@ import Observation
 final class BoardInteraction {
     /// The card that keyboard commands act on.
     var selectedCardID: UUID?
+    /// The board's search text and filters.
+    var filter = CardFilter()
     /// The card whose detail panel is open.
     var detailCardID: UUID?
     /// Set to ask a list to open its card composer; the list clears it.
