@@ -1,0 +1,83 @@
+import Foundation
+import SwiftData
+
+/// A Kanban board in the library.
+@Model
+final class Board {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var createdAt: Date
+    var updatedAt: Date
+    var isFavorite: Bool
+    /// Set when the board is in Recently Deleted; `nil` for active boards.
+    var deletedAt: Date?
+    /// Raw value of `BoardMode`; read it through `mode`.
+    var modeRaw: String
+    @Relationship(deleteRule: .cascade, inverse: \BoardList.board) var lists: [BoardList] = []
+
+    init(id: UUID = UUID(), name: String, mode: BoardMode = .freeLists, now: Date = Date()) {
+        self.id = id
+        self.name = name
+        self.createdAt = now
+        self.updatedAt = now
+        self.isFavorite = false
+        self.modeRaw = mode.rawValue
+    }
+
+    /// The board type; an unreadable stored value reads as `BoardMode.fallback`.
+    var mode: BoardMode {
+        get { BoardMode(rawValue: modeRaw) ?? .fallback }
+        set { modeRaw = newValue.rawValue }
+    }
+
+    /// True when `modeRaw` holds a value this version does not know.
+    var hasUnknownMode: Bool { BoardMode(rawValue: modeRaw) == nil }
+
+    /// Lists in display order.
+    var sortedLists: [BoardList] { lists.sorted { $0.position < $1.position } }
+}
+
+/// A column ("section") of a board.
+@Model
+final class BoardList {
+    @Attribute(.unique) var id: UUID
+    var title: String
+    var position: Int
+    /// Raw value of `ListKind`; read it through `kind`.
+    var kindRaw: String
+    var board: Board?
+    @Relationship(deleteRule: .cascade, inverse: \Card.list) var cards: [Card] = []
+
+    init(id: UUID = UUID(), title: String, position: Int, kind: ListKind = .custom) {
+        self.id = id
+        self.title = title
+        self.position = position
+        self.kindRaw = kind.rawValue
+    }
+
+    /// The list role; an unreadable stored value reads as `ListKind.fallback`.
+    var kind: ListKind {
+        get { ListKind(rawValue: kindRaw) ?? .fallback }
+        set { kindRaw = newValue.rawValue }
+    }
+
+    /// Cards in display order.
+    var sortedCards: [Card] { cards.sorted { $0.position < $1.position } }
+}
+
+/// A card in a list.
+@Model
+final class Card {
+    @Attribute(.unique) var id: UUID
+    var text: String
+    var position: Int
+    var createdAt: Date
+    var list: BoardList?
+
+    init(id: UUID = UUID(), text: String, position: Int, now: Date = Date()) {
+        self.id = id
+        self.text = text
+        self.position = position
+        self.createdAt = now
+    }
+}

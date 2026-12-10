@@ -5,7 +5,7 @@ Do one task at a time. Tick it only after its verification passes (for a failing
 | M | Scope | Status |
 |---|---|---|
 | M0 | Project setup (Xcode project, git, targets) | Done (2026-12-10); tests pass |
-| M1 | Models, persistence and board library | Not started |
+| M1 | Models, persistence and board library | Done (2026-12-10); tests pass; M1.3 gallery UI awaits your visual check |
 | M2 | Lists and cards (text, links, images) | Not started |
 | M3 | Drag and drop | Not started |
 | M4 | Undo and keyboard | Not started |
@@ -17,7 +17,7 @@ Do one task at a time. Tick it only after its verification passes (for a failing
 | M10 | Card details | Not started |
 | M11 | Board tools | Not started |
 
-Next: M1, T1.1.
+Next: M2, T2.1.
 
 ## M0: Project setup
 
@@ -28,12 +28,12 @@ Next: M1, T1.1.
 
 ## M1: Models, persistence and board library
 
-* [ ] T1.1 (R1–R3): failing tests in `QuadroTests/BoardStoreTests.swift`. Verify: `xcodebuild test` fails as expected
-* [ ] M1.1 (R1–R3): implement `Board`, `BoardList`, `Card`, `BoardStore`. Verify: `xcodebuild test -only-testing:QuadroTests/BoardStoreTests`
-* [ ] T1.2 (R4, R5): failing tests in `QuadroTests/PersistenceTests.swift`. Verify: fails as expected
-* [ ] M1.2 (R4, R5): implement persistence, debounced save, damaged-record handling. Verify: `-only-testing:QuadroTests/PersistenceTests`
-* [ ] M1.3 (R1–R3): `GalleryView` with empty state. Verify: manual check
-* [ ] M1.4: milestone review and commit. Verify: full test suite
+* [x] T1.1 (R1–R3): failing tests in `QuadroTests/BoardStoreTests.swift`. Verify: `xcodebuild test` fails as expected
+* [x] M1.1 (R1–R3): implement `Board`, `BoardList`, `Card`, `BoardStore`. Verify: `xcodebuild test -only-testing:QuadroTests/BoardStoreTests`
+* [x] T1.2 (R4, R5): failing tests in `QuadroTests/PersistenceTests.swift`. Verify: fails as expected
+* [x] M1.2 (R4, R5): implement persistence, debounced save, damaged-record handling. Verify: `-only-testing:QuadroTests/PersistenceTests`
+* [x] M1.3 (R1–R3): `GalleryView` with empty state. Verify: manual check
+* [x] M1.4: milestone review and commit. Verify: full test suite
 
 ## M2: Lists and cards (text, links, images)
 

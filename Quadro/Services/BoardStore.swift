@@ -1,0 +1,156 @@
+import Foundation
+import SwiftData
+
+/// A failure of a library operation, with the operation named.
+struct BoardStoreError: LocalizedError {
+    let operation: String
+    let underlying: Error
+
+    var errorDescription: String? {
+        "Could not \(operation): \(underlying.localizedDescription). Your last change may not be saved."
+    }
+}
+
+/// Library operations on boards (create, rename, favorite, duplicate, Recently Deleted).
+/// Every operation saves immediately, so a forced quit loses nothing (spec R4).
+@MainActor
+final class BoardStore {
+    static let defaultBoardName = "Untitled board"
+    static let retentionDays = 30
+
+    private let context: ModelContext
+    private let clock: () -> Date
+    private var problemsByBoard: [UUID: String] = [:]
+
+    init(context: ModelContext, clock: @escaping () -> Date = Date.init) {
+        self.context = context
+        self.clock = clock
+    }
+
+    /// Messages about damaged records found while loading, each naming the board.
+    var problems: [String] { problemsByBoard.values.sorted() }
+
+    /// Creates and saves a board; a blank name becomes the default name.
+    @discardableResult
+    func createBoard(name: String? = nil, mode: BoardMode = .freeLists) throws -> Board {
+        let board = Board(name: Self.cleaned(name) ?? Self.defaultBoardName, mode: mode, now: clock())
+        context.insert(board)
+        try save(operation: "create the board")
+        return board
+    }
+
+    /// Renames a board; a blank name is ignored.
+    func rename(_ board: Board, to name: String) throws {
+        guard let cleanName = Self.cleaned(name) else { return }
+        board.name = cleanName
+        board.updatedAt = clock()
+        try save(operation: "rename the board \"\(cleanName)\"")
+    }
+
+    /// Marks or unmarks a board as favorite.
+    func setFavorite(_ board: Board, _ isFavorite: Bool) throws {
+        board.isFavorite = isFavorite
+        try save(operation: "change the favorite of \"\(board.name)\"")
+    }
+
+    /// Copies a board with its lists and cards; the copy keeps the type and is not a favorite.
+    @discardableResult
+    func duplicate(_ board: Board) throws -> Board {
+        let copy = Board(name: "\(board.name) copy", mode: board.mode, now: clock())
+        context.insert(copy)
+        for list in board.sortedLists {
+            let listCopy = BoardList(title: list.title, position: list.position, kind: list.kind)
+            listCopy.board = copy
+            context.insert(listCopy)
+            for card in list.sortedCards {
+                let cardCopy = Card(text: card.text, position: card.position, now: card.createdAt)
+                cardCopy.list = listCopy
+                context.insert(cardCopy)
+            }
+        }
+        try save(operation: "duplicate the board \"\(board.name)\"")
+        return copy
+    }
+
+    /// Moves a board to Recently Deleted.
+    func moveToTrash(_ board: Board) throws {
+        board.deletedAt = clock()
+        try save(operation: "delete the board \"\(board.name)\"")
+    }
+
+    /// Brings a board back from Recently Deleted.
+    func restore(_ board: Board) throws {
+        board.deletedAt = nil
+        board.updatedAt = clock()
+        try save(operation: "restore the board \"\(board.name)\"")
+    }
+
+    /// Removes a board, its lists and its cards for good.
+    func deletePermanently(_ board: Board) throws {
+        let name = board.name
+        context.delete(board)
+        try save(operation: "permanently delete the board \"\(name)\"")
+    }
+
+    /// Permanently removes boards deleted more than `retentionDays` ago; returns how many.
+    @discardableResult
+    func purgeExpired() throws -> Int {
+        guard let cutoff = Calendar.current.date(byAdding: .day, value: -Self.retentionDays, to: clock()) else {
+            return 0
+        }
+        let expired = try trashedBoards().filter { ($0.deletedAt ?? .distantFuture) <= cutoff }
+        for board in expired { context.delete(board) }
+        if !expired.isEmpty { try save(operation: "empty Recently Deleted") }
+        return expired.count
+    }
+
+    /// Active boards: favorites first, then most recently updated.
+    func activeBoards() throws -> [Board] {
+        let boards = try fetch(#Predicate<Board> { $0.deletedAt == nil })
+        return boards.sorted {
+            if $0.isFavorite != $1.isFavorite { return $0.isFavorite }
+            return $0.updatedAt > $1.updatedAt
+        }
+    }
+
+    /// Boards in Recently Deleted, most recently deleted first.
+    func trashedBoards() throws -> [Board] {
+        let boards = try fetch(#Predicate<Board> { $0.deletedAt != nil })
+        return boards.sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
+    }
+
+    /// Saves pending changes, naming `operation` if it fails.
+    func save(operation: String = "save the library") throws {
+        guard context.hasChanges else { return }
+        do {
+            try context.save()
+        } catch {
+            throw BoardStoreError(operation: operation, underlying: error)
+        }
+    }
+
+    private func fetch(_ predicate: Predicate<Board>) throws -> [Board] {
+        let boards: [Board]
+        do {
+            boards = try context.fetch(FetchDescriptor<Board>(predicate: predicate))
+        } catch {
+            throw BoardStoreError(operation: "load the boards", underlying: error)
+        }
+        for board in boards { record(board) }
+        return boards
+    }
+
+    /// Notes damaged fields of a loaded board; the board itself stays usable with fallbacks.
+    private func record(_ board: Board) {
+        if board.hasUnknownMode {
+            problemsByBoard[board.id] = "Board \"\(board.name)\" has an unknown type (\"\(board.modeRaw)\") and is shown as a Kanban board."
+        } else {
+            problemsByBoard[board.id] = nil
+        }
+    }
+
+    private static func cleaned(_ name: String?) -> String? {
+        let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? nil : trimmed
+    }
+}
