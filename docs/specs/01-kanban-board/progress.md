@@ -10,7 +10,7 @@ Do one task at a time. Tick it only after its verification passes (for a failing
 | M3 | Drag and drop | In progress (M3.3 open); tests pass; awaits your hands-on drag check |
 | M4 | Undo and keyboard | Done (2026-12-10); tests pass |
 | M5 | To Do mode with collapsible Done | Done (2026-12-10); tests pass; awaits your visual check |
-| M6 | Palettes | Not started |
+| M6 | Palettes | Done (2026-12-10); tests pass; colors await your visual check |
 | M7 | Local image backgrounds | Not started |
 | M8 | Accessibility and polish | Not started |
 | M9 | Release script and final review | Not started |
@@ -74,9 +74,9 @@ Next: M3, T3.1.
 
 ## M6: Palettes
 
-* [ ] T6.1 (R23, R24): failing tests in `QuadroTests/PaletteTests.swift`. Verify: fails as expected
-* [ ] M6.1 (R23, R24): `Palette` ported from Disegno's `CanvasBackground`, `PalettePicker`, per-board persistence. Verify: `-only-testing:QuadroTests/PaletteTests`
-* [ ] M6.2: milestone review and commit. Verify: full test suite
+* [x] T6.1 (R23, R24): failing tests in `QuadroTests/PaletteTests.swift`. Verify: fails as expected
+* [x] M6.1 (R23, R24): `Palette` ported from Disegno's `CanvasBackground`, `PalettePicker`, per-board persistence. Verify: `-only-testing:QuadroTests/PaletteTests`
+* [x] M6.2: milestone review and commit. Verify: full test suite
 
 ## M7: Local image backgrounds
 

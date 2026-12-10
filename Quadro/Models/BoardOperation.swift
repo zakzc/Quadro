@@ -29,6 +29,8 @@ enum BoardOperation: Equatable {
     case moveCard(id: UUID, toListID: UUID, at: Int)
     /// `to` is the list's index among the board's lists once it has left its old place.
     case moveList(id: UUID, to: Int)
+    /// Sets the board's palette; `nil` follows the Mac's appearance.
+    case setPalette(Palette?)
 }
 
 extension BoardOperation {
@@ -36,7 +38,7 @@ extension BoardOperation {
     var changesLists: Bool {
         switch self {
         case .addList, .removeList, .renameList, .moveList: true
-        case .addCard, .removeCard, .editCard, .moveCard: false
+        case .addCard, .removeCard, .editCard, .moveCard, .setPalette: false
         }
     }
 }

@@ -90,6 +90,10 @@ struct BoardEditor {
             return try moveCard(id, toListID: listID, at: index)
         case .moveList(let id, let index):
             return try moveList(id, to: index)
+        case .setPalette(let palette):
+            let previous = board.palette
+            board.palette = palette
+            return .setPalette(previous)
         }
     }
 

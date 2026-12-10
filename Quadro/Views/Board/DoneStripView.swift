@@ -8,6 +8,7 @@ struct DoneStripView: View {
     let apply: (BoardOperation) -> Void
 
     @Environment(DragController.self) private var controller
+    @Environment(\.boardPalette) private var palette
 
     static let width: CGFloat = 56
 
@@ -33,10 +34,10 @@ struct DoneStripView: View {
         .padding(.vertical, 10)
         .frame(width: Self.width)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+        .background(Color(hex: palette.listHex), in: RoundedRectangle(cornerRadius: 12))
         .overlay {
             if isDropTarget {
-                RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor, lineWidth: 2)
+                RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: palette.inkHex), lineWidth: 2)
             }
         }
         .contentShape(RoundedRectangle(cornerRadius: 12))

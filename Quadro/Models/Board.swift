@@ -15,6 +15,8 @@ final class Board {
     var modeRaw: String
     /// Whether the Done list of a To Do board is shrunk to a strip (spec R20).
     var isDoneCollapsed: Bool = false
+    /// Raw value of `Palette`; `nil` follows the Mac's appearance. Read it through `palette`.
+    var paletteRaw: String?
     @Relationship(deleteRule: .cascade, inverse: \BoardList.board) var lists: [BoardList] = []
 
     init(id: UUID = UUID(), name: String, mode: BoardMode = .freeLists, now: Date = Date()) {
@@ -30,6 +32,12 @@ final class Board {
     var mode: BoardMode {
         get { BoardMode(rawValue: modeRaw) ?? .fallback }
         set { modeRaw = newValue.rawValue }
+    }
+
+    /// The chosen palette; `nil` (or an unknown stored value) follows the Mac's appearance.
+    var palette: Palette? {
+        get { paletteRaw.flatMap(Palette.init(rawValue:)) }
+        set { paletteRaw = newValue?.rawValue }
     }
 
     /// True when `modeRaw` holds a value this version does not know.

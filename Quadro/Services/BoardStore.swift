@@ -71,6 +71,7 @@ final class BoardStore {
     func duplicate(_ board: Board) throws -> Board {
         let copy = Board(name: "\(board.name) copy", mode: board.mode, now: clock())
         copy.isDoneCollapsed = board.isDoneCollapsed
+        copy.paletteRaw = board.paletteRaw
         context.insert(copy)
         for list in board.sortedLists {
             let listCopy = BoardList(title: list.title, position: list.position, kind: list.kind)

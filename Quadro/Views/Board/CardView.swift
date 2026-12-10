@@ -10,6 +10,7 @@ struct CardView: View {
 
     @Environment(\.imageStore) private var imageStore
     @Environment(BoardInteraction.self) private var interaction
+    @Environment(\.boardPalette) private var palette
     @State private var isEditing = false
     @State private var draftText = ""
     @State private var image: NSImage?
@@ -45,12 +46,13 @@ struct CardView: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background, in: RoundedRectangle(cornerRadius: 8))
+        .foregroundStyle(Color(hex: palette.cardTextHex))
+        .background(Color(hex: palette.cardHex), in: RoundedRectangle(cornerRadius: 8))
         .shadow(color: .black.opacity(0.12), radius: 1, y: 1)
         .contentShape(RoundedRectangle(cornerRadius: 8))
         .overlay {
             if interaction.selectedCardID == card.id {
-                RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor, lineWidth: 2)
+                RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: palette.inkHex), lineWidth: 2)
             }
         }
         .onTapGesture(count: 2) { isEditing = true }

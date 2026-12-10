@@ -8,6 +8,7 @@ struct BoardView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(AppLibrary.self) private var library
+    @Environment(\.colorScheme) private var systemScheme
     @Environment(\.undoManager) private var undoManager
     @State private var interaction = BoardInteraction()
     @State private var editingListID: UUID?
@@ -37,6 +38,10 @@ struct BoardView: View {
                 kanbanColumns
             }
         }
+        .foregroundStyle(Color(hex: palette.cardTextHex))
+        .background(Color(hex: palette.backgroundHex))
+        .environment(\.colorScheme, palette.isDark ? .dark : .light)
+        .environment(\.boardPalette, palette)
         .environment(controller)
         .environment(interaction)
         .focusedSceneValue(\.newCardAction, newCard)
@@ -47,6 +52,8 @@ struct BoardView: View {
             Text(errorMessage ?? "")
         }
     }
+
+    private var palette: Palette { Palette.resolved(board.palette, systemIsDark: systemScheme == .dark) }
 
     private var kanbanColumns: some View {
         ScrollView(.horizontal) {
@@ -177,6 +184,7 @@ struct BoardView: View {
             Button("Boards", systemImage: "chevron.left", action: close)
             Text(board.name).font(.title2.bold())
             Spacer()
+            PalettePicker(current: board.palette) { perform(.setPalette($0)) }
         }
         .padding(12)
     }
@@ -188,7 +196,7 @@ struct BoardView: View {
                 .padding(12)
         }
         .buttonStyle(.plain)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+        .background(Color(hex: palette.listHex), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func addList() {
